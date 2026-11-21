@@ -35,6 +35,12 @@ palavras ativas. Mudanças no catálogo invalidam contextos e caches incompatív
 contextos antigos não são apagados e podem ser reutilizados se a assinatura voltar
 a coincidir.
 
+O índice semântico da Palavra Secreta só fica pronto quando há palavras com vetores
+válidos. O cache em memória aceita o campo legado `all_scored_sims` e o campo
+persistido `sims`; índices vazios ou inconsistentes não são reutilizados nem salvos.
+Se o índice não puder ser preparado, a partida permanece sem palpites, dicas e
+charadas até uma nova tentativa, em vez de atribuir posições artificiais.
+
 ## Painel
 
 Super Admin → Operação local inclui busca, resumo, filtro de status e edição do
@@ -57,6 +63,14 @@ inválidas e duplicadas são reportadas e não criam registros parcialmente inv�
 Os eventos de sorteio não incluem a palavra, prompt ou resposta. O painel
 administrativo autenticado pode mostrar o histórico para fins
 de gestão. Não emitir logs por item de importação nem por consulta/paginação.
+
+Para o índice da Palavra Secreta, `palavra.start.pool_fallback`
+(`error`/`error`) registra o tipo da exceção ou `reason=empty_index`;
+`palavra.guess.pool_unavailable` e `palavra.reward.pool_unavailable` são limitados
+a um evento por 10 segundos durante a indisponibilidade. Dicas e charadas manuais
+rejeitadas usam `notice`/`warning` com o código `PALAVRA_POOL_UNAVAILABLE`. Falhas isoladas em comandos usam
+`game.command.failed` (`error`/`error`) com comando e tipo da exceção. Nenhum
+evento inclui segredo, palpite ou texto da charada.
 
 ## Validação
 

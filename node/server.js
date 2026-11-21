@@ -3,7 +3,7 @@ const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
-const { tenants, emptyGameState, getTenant, broadcastToClients, broadcastLog, registerLogPersister } = require("./lib/ws");
+const { tenants, emptyGameState, getTenant, broadcastToClients, broadcastLog, registerLogPersister, recordClientDelivery } = require("./lib/ws");
 const { featureAllowed } = require("./lib/feature-access");
 const path = require("path");
 const fs = require("fs");
@@ -223,11 +223,36 @@ processLog({ category: "connection", level: "info", event: "websocket.server.sta
 // encerrando sockets que nao respondem ao ping. Sem isso, um painel "fantasma"
 // ficaria contado como online indefinidamente.
 const WS_HEARTBEAT_MS = 30000;
+function logOverlayWsEvent(tenant, ws, { event, level = "info", code, message, closeCode, reasonPresent, extraDetails = {} } = {}) {
+  const state = ws && ws._tikplayOverlayDiagnostics;
+  if (!tenant || !state) return;
+  const now = Date.now();
+  const details = {
+    path: "/browser",
+    connection_id: state.connection_id,
+    connection_age_ms: Math.max(0, now - state.connected_at),
+    outbound_broadcasts: state.outbound_broadcasts,
+    last_event_type: state.last_event_type,
+    last_event_age_ms: state.last_event_at ? Math.max(0, now - state.last_event_at) : null,
+    last_pong_age_ms: state.last_pong_at ? Math.max(0, now - state.last_pong_at) : null,
+  };
+  if (Number.isInteger(closeCode)) details.close_code = closeCode;
+  if (typeof reasonPresent === "boolean") details.close_reason_present = reasonPresent;
+  if (state.heartbeat_timed_out) details.termination = "heartbeat_timeout";
+  if (extraDetails && typeof extraDetails.error_type === "string") details.error_type = extraDetails.error_type.slice(0, 64);
+  const trace_id = state.connection_id;
+  // stdout/stderr mantém diagnóstico operacional; broadcastLog o torna visível
+  // no histórico autenticado deste tenant, sem expor payloads do jogo.
+  processLog({ category: "connection", level, event, message, code, trace_id, details });
+  broadcastLog(tenant, { category: "connection", level, event, source: "node", message, code, trace_id, details });
+}
+
 const wsHeartbeat = setInterval(() => {
   for (const tenant of tenants.values()) {
     for (const list of [tenant.logClients, tenant.browserClients]) {
       for (const ws of list.slice()) {
         if (ws.isAlive === false) {
+          if (ws._tikplayOverlayDiagnostics) ws._tikplayOverlayDiagnostics.heartbeat_timed_out = true;
           try { ws.terminate(); } catch (e) {}
           continue;
         }
@@ -1142,7 +1167,7 @@ async function mpFetch(path, opts = {}) {
 const ttsCreditRoutes = require("./routes/tts-credits")(app, { db, auth, mpFetch,
   mpConfigured: () => Boolean(mpAccessToken()), getPublicBaseUrl: () => checkoutConfig.read().publicBaseUrl,
   getPublicKey: () => integrationSecrets.read("mercadopago_public_key").secret, log: processLog });
-require("./routes/admin-finance")(app, { db, auth, log: processLog });
+require("./routes/admin-finance")(app, { db, auth, mpFetch, mpConfigured: () => Boolean(mpAccessToken()), log: processLog });
 
 require("./routes/admin-integrations")(app, { auth, integrationSecrets, providerConfig: require("./lib/elevenlabs-config"), checkoutConfig,
   getDaemonOpenRouterKey: () => DAEMON_ENV.OPENROUTER_API_KEY,
@@ -2949,30 +2974,59 @@ wss.on("connection", (ws, req) => {
     }
     const tenant = getTenant(user.id);
     tenant.browserClients.push(ws);
+    ws._tikplayOverlayDiagnostics = {
+      connection_id: crypto.randomUUID(),
+      connected_at: Date.now(),
+      last_pong_at: Date.now(),
+      last_event_at: null,
+      last_event_type: null,
+      outbound_broadcasts: 0,
+      heartbeat_timed_out: false,
+    };
+    logOverlayWsEvent(tenant, ws, { event: "overlay.ws.connected", level: "info", code: "OVERLAY_WS_CONNECTED", message: "Tela do jogo conectada ao servidor." });
     ws.isAlive = true;
-    ws.on("pong", () => { ws.isAlive = true; });
-    ws.on("close", () => {
+    ws.on("pong", () => {
+      ws.isAlive = true;
+      if (ws._tikplayOverlayDiagnostics) ws._tikplayOverlayDiagnostics.last_pong_at = Date.now();
+    });
+    ws.on("error", error => {
+      logOverlayWsEvent(tenant, ws, { event: "overlay.ws.error", level: "warning", code: "OVERLAY_WS_SOCKET_ERROR", message: "A conexão da tela do jogo apresentou erro.", extraDetails: { error_type: error && error.name || "Error" } });
+    });
+    ws.on("close", (closeCode, reason) => {
       const idx = tenant.browserClients.indexOf(ws);
       if (idx !== -1) tenant.browserClients.splice(idx, 1);
+      const heartbeatTimedOut = !!(ws._tikplayOverlayDiagnostics && ws._tikplayOverlayDiagnostics.heartbeat_timed_out);
+      logOverlayWsEvent(tenant, ws, {
+        event: heartbeatTimedOut ? "overlay.ws.heartbeat_terminated" : "overlay.ws.disconnected",
+        level: heartbeatTimedOut || (closeCode !== 1000 && closeCode !== 1001) ? "warning" : "info",
+        code: heartbeatTimedOut ? "OVERLAY_WS_HEARTBEAT_TIMEOUT" : "OVERLAY_WS_CLOSED",
+        message: heartbeatTimedOut ? "A tela do jogo deixou de responder ao heartbeat do servidor." : "A tela do jogo desconectou do servidor.",
+        closeCode,
+        reasonPresent: !!(reason && reason.length),
+      });
     });
+    const sendBrowserEvent = payload => {
+      recordClientDelivery(ws, payload);
+      ws.send(JSON.stringify(payload));
+    };
     if (tenant.currentStatus && tenant.currentStatus.state === "connected") {
-      ws.send(JSON.stringify({ type: "python_connected" }));
+      sendBrowserEvent({ type: "python_connected" });
     }
     if (tenant.cacaState) {
-      ws.send(JSON.stringify({ type: "caca_state", ...tenant.cacaState,
-        show_ranking: db.getCacaConfig(user.id).show_ranking, display: db.getCacaConfig(user.id).display }));
+      sendBrowserEvent({ type: "caca_state", ...tenant.cacaState,
+        show_ranking: db.getCacaConfig(user.id).show_ranking, display: db.getCacaConfig(user.id).display });
     }
     if (tenant.tresState) {
-      ws.send(JSON.stringify({ type: "tres_state", ...tenant.tresState }));
+      sendBrowserEvent({ type: "tres_state", ...tenant.tresState });
     }
     if (tenant.vpetState) {
-      ws.send(JSON.stringify({ type: "vpet_state", ...tenant.vpetState }));
+      sendBrowserEvent({ type: "vpet_state", ...tenant.vpetState });
     }
-    ws.send(JSON.stringify(tenant.cordaState || corda.initial(db.getCordaConfig(user.id))));
+    sendBrowserEvent(tenant.cordaState || corda.initial(db.getCordaConfig(user.id)));
     const dueloCfg = db.getDueloConfig(user.id);
     if (dueloCfg) {
-      ws.send(JSON.stringify({ type: "duelo_state", ...(tenant.dueloState || dueloInitialState(dueloCfg)) }));
-      ws.send(JSON.stringify({ type: "duelo_gifts", gifts: dueloGiftsPayload(dueloCfg.gifts) }));
+      sendBrowserEvent({ type: "duelo_state", ...(tenant.dueloState || dueloInitialState(dueloCfg)) });
+      sendBrowserEvent({ type: "duelo_gifts", gifts: dueloGiftsPayload(dueloCfg.gifts) });
     }
     return;
   }

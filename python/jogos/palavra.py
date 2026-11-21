@@ -315,14 +315,26 @@ class JogoContexto:
                 cache = None
             if cache:
                 _INDEX_CACHE[cache_key] = cache
-        if cache is not None:
-            self.all_scored = cache["all_scored"]
-            self.all_scored_sims = cache["sims"]
-            self._all_scored_neg_sims = cache.get("neg_sims") or [-s for s in cache["sims"]]
-            self._word_index = cache.get("word_index") or {strip_accents(w): i for i, w in enumerate(self.all_scored)}
-            self.hint_pool = cache["hint_pool"]
-            self._secret_index_key = cache_key
-            return
+        if isinstance(cache, dict):
+            cached_words = cache.get("all_scored")
+            cached_sims = cache.get("all_scored_sims", cache.get("sims"))
+            cached_hints = cache.get("hint_pool")
+            # Cache de memória antigo usava all_scored_sims; SQLite usa sims.
+            # Rejeita entradas incompletas/vazias para nunca publicar ranking rank 2.
+            if (isinstance(cached_words, list) and cached_words and
+                    isinstance(cached_sims, list) and len(cached_words) == len(cached_sims) and
+                    all(isinstance(sim, (int, float)) for sim in cached_sims) and
+                    isinstance(cached_hints, list) and cached_hints):
+                self.all_scored = cached_words
+                self.all_scored_sims = cached_sims
+                self._all_scored_neg_sims = [-s for s in cached_sims]
+                self._word_index = {strip_accents(w): i for i, w in enumerate(cached_words)}
+                self.hint_pool = cached_hints
+                self._secret_index_key = cache_key
+                return
+            _INDEX_CACHE.pop(cache_key, None)
+        elif cache is not None:
+            _INDEX_CACHE.pop(cache_key, None)
 
         secret_doc = nlp(self.secret_word)
         scored = []
@@ -341,6 +353,11 @@ class JogoContexto:
         self.hint_pool = [w for w, _ in scored[:150]]
         self._secret_index_key = cache_key
 
+        # Um índice vazio indica ausência de vetores para a palavra. Não persiste
+        # esse estado: outra rodada pode reconstruí-lo, e consumidores devem bloqueá-lo.
+        if not self.all_scored or not self.hint_pool:
+            return
+
         # Guarda no cache global (com limite)
         if len(_INDEX_CACHE) >= _INDEX_CACHE_MAX:
             try:
@@ -349,7 +366,7 @@ class JogoContexto:
                 pass
         _INDEX_CACHE[cache_key] = {
             "all_scored": self.all_scored,
-            "all_scored_sims": self.all_scored_sims,
+            "sims": self.all_scored_sims,
             "neg_sims": self._all_scored_neg_sims,
             "word_index": self._word_index,
             "hint_pool": self.hint_pool,

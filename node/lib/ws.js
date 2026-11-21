@@ -103,6 +103,7 @@ function broadcastToClients(clients, msg) {
   for (let i = clients.length - 1; i >= 0; i--) {
     try {
       clients[i].send(data);
+      recordClientDelivery(clients[i], msg);
       delivered++;
     } catch {
       clients.splice(i, 1);
@@ -110,6 +111,16 @@ function broadcastToClients(clients, msg) {
   }
   // Contador de eventos/min do Monitor de Servidor (entregas por cliente).
   try { if (delivered > 0) metrics.recordWsEvent(delivered); } catch {}
+}
+
+// Métricas leves por conexão do overlay. Guardamos apenas o tipo do evento,
+// nunca o conteúdo (que pode conter palpites, presentes ou outros dados do jogo).
+function recordClientDelivery(ws, msg) {
+  const state = ws && ws._tikplayOverlayDiagnostics;
+  if (!state) return;
+  state.outbound_broadcasts += 1;
+  state.last_event_type = typeof msg?.type === "string" ? msg.type.slice(0, 64) : "unknown";
+  state.last_event_at = Date.now();
 }
 
 let logPersister = null;
@@ -141,4 +152,4 @@ function broadcastLog(tenant, item) {
   broadcastToClients(tenant.logClients, payload);
 }
 
-module.exports = { tenants, emptyGameState, getTenant, broadcastToClients, broadcastLog, registerLogPersister };
+module.exports = { tenants, emptyGameState, getTenant, broadcastToClients, broadcastLog, registerLogPersister, recordClientDelivery };

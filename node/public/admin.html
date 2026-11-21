@@ -234,19 +234,21 @@
 
 <section class="tp-admin-section tp-admin-management" id="adminFinance" aria-labelledby="adminFinanceHeading">
   <header class="tp-admin-section-heading tp-admin-section-heading-wrap">
-    <div><h2 id="adminFinanceHeading">Gestão financeira</h2><p>Entradas confirmadas das recargas, despesas, contas a pagar e resultado do período.</p></div>
+    <div><h2 id="adminFinanceHeading">Gestão financeira</h2><p>Receitas, rendimentos do saldo Mercado Pago, despesas pagas e contas a pagar.</p></div>
     <div class="tp-finance-heading-actions"><label>Período<select class="form-select" id="financeRange"><option value="7d">Últimos 7 dias</option><option value="30d" selected>Últimos 30 dias</option><option value="90d">Últimos 90 dias</option><option value="all">Todo o período</option></select></label><button class="btn btn-nb btn-dark" type="button" id="financeRefresh">Atualizar</button></div>
   </header>
   <div class="tp-admin-credit-kpis tp-finance-kpis" id="financeSummary" aria-live="polite">
     <article><span>Receita líquida estimada</span><strong>—</strong><small>Líquido recebido após tarifas e estornos</small></article>
+    <article><span>Rendimento líquido do saldo MP</span><strong>—</strong><small>Rendimentos positivos menos negativos</small></article>
     <article><span>Despesas pagas</span><strong>—</strong><small>No período selecionado</small></article>
-    <article><span>Resultado operacional estimado</span><strong>—</strong><small>Receita líquida menos despesas pagas</small></article>
+    <article><span>Resultado operacional estimado</span><strong>—</strong><small>Receita e rendimentos menos despesas</small></article>
     <article><span>Contas a pagar</span><strong>—</strong><small>Saldo pendente total</small></article>
   </div>
   <div class="tp-admin-credit-tabs tp-finance-tabs" role="tablist" aria-label="Gestão financeira">
     <button type="button" role="tab" id="financeTabExpenses" aria-controls="financePanelExpenses" aria-selected="true">Contas e despesas</button>
     <button type="button" role="tab" id="financeTabSuppliers" aria-controls="financePanelSuppliers" aria-selected="false" tabindex="-1">Fornecedores</button>
     <button type="button" role="tab" id="financeTabTransactions" aria-controls="financePanelTransactions" aria-selected="false" tabindex="-1">Transações</button>
+    <button type="button" role="tab" id="financeTabMpBalance" aria-controls="financePanelMpBalance" aria-selected="false" tabindex="-1">Saldo Mercado Pago</button>
   </div>
   <section class="tp-admin-credit-panel tp-finance-panel" id="financePanelExpenses" role="tabpanel" aria-labelledby="financeTabExpenses">
     <div class="tp-admin-credit-panel-head"><div><h3>Despesas e contas</h3><p>Cadastre custos de APIs, hospedagem, serviços e outras despesas. Marcar como paga atualiza o resultado do período.</p></div><button class="btn btn-nb btn-success" type="button" id="financeNewExpense">Nova despesa</button></div>
@@ -278,6 +280,13 @@
     <div class="tp-admin-feedback" id="financeTransactionsStatus" role="status" aria-live="polite">Abra esta aba para carregar transações.</div>
     <div class="table-responsive"><table class="table table-striped align-middle tp-admin-table"><thead><tr><th>Data</th><th>Streamer</th><th>Pacote</th><th>Valor bruto</th><th>Forma de pagamento</th><th>Taxas</th><th>Valor líquido</th><th>Status</th></tr></thead><tbody id="financeTransactionsRows"><tr><td colspan="8">Abra esta aba para carregar transações.</td></tr></tbody></table></div>
     <div class="tp-admin-credit-pagination"><span id="financeTransactionsPageStatus" class="text-secondary small"></span><div><button class="btn btn-nb btn-dark" type="button" id="financeTransactionsPrev" disabled>Anterior</button><button class="btn btn-nb btn-dark" type="button" id="financeTransactionsNext" disabled>Próxima</button></div></div>
+  </section>
+  <section class="tp-admin-credit-panel tp-finance-panel" id="financePanelMpBalance" role="tabpanel" aria-labelledby="financeTabMpBalance" hidden>
+    <div class="tp-admin-credit-panel-head"><div><h3>Dinheiro em conta do Mercado Pago</h3><p>Rendimentos do saldo e saídas para conciliar. Saques e transferências não entram como despesas.</p></div><div class="tp-finance-mp-actions"><label>De<input class="form-control" id="financeMpBegin" type="date"></label><label>Até<input class="form-control" id="financeMpEnd" type="date"></label><button class="btn btn-nb btn-dark" type="button" id="financeMpSync">Sincronizar período</button></div></div>
+    <p class="tp-admin-feedback">Ao sincronizar, o TikPlay cria ou complementa as colunas do relatório da conta. A configuração inicial pode não trazer períodos anteriores; o agendamento automático não será ativado.</p>
+    <div class="tp-admin-feedback" id="financeMpStatus" role="status" aria-live="polite">Escolha um período de até 60 dias para importar.</div>
+    <div class="table-responsive"><table class="table table-striped align-middle tp-admin-table"><thead><tr><th>Data</th><th>Movimentação</th><th>Valor</th><th>Classificação</th><th>Conciliação</th></tr></thead><tbody id="financeMpRows"><tr><td colspan="5">Nenhuma movimentação importada.</td></tr></tbody></table></div>
+    <div class="tp-admin-credit-pagination"><span id="financeMpPageStatus" class="tp-admin-feedback"></span><div><button class="btn btn-nb btn-dark" type="button" id="financeMpPrev" disabled>Anterior</button><button class="btn btn-nb btn-dark" type="button" id="financeMpNext" disabled>Próxima</button></div></div>
   </section>
 </section>
 
@@ -1897,6 +1906,9 @@ let activeCreditTab = "balances";
 const loadedCreditTabs = new Set();
 let financeTransactionOffset = 0;
 let financeTransactionRows = [];
+let financeMpMovementOffset = 0;
+const financeMpMovementPageSize = 50;
+let financeMpMovements = [];
 let financeExpenseOffset = 0;
 const financeExpensePageSize = 50;
 let financeExpenseSearchTimer = null;
@@ -1947,13 +1959,16 @@ async function loadFinanceSummaryData() {
     const data = await apiFetch(`/api/admin/finance/summary?${query}`);
     if (!data.success) throw new Error(data.error || "Falha ao carregar o resumo.");
     const s = data.summary || {}, values = [
-      formatAdminCreditMoney(s.recharge_net_cents), formatAdminCreditMoney(s.paid_expenses_cents),
-      formatAdminCreditMoney(s.operating_result_cents), formatAdminCreditMoney(s.payable_cents),
+      formatAdminCreditMoney(s.recharge_net_cents), formatAdminCreditMoney(s.balance_yield_net_cents),
+      formatAdminCreditMoney(s.paid_expenses_cents), formatAdminCreditMoney(s.operating_result_cents),
+      formatAdminCreditMoney(s.payable_cents),
     ];
     document.querySelectorAll("#financeSummary article strong").forEach((node, index) => { node.textContent = values[index]; });
-    document.querySelectorAll("#financeSummary article strong")[2].classList.toggle("tp-finance-negative", Number(s.operating_result_cents || 0) < 0);
+    document.querySelectorAll("#financeSummary article strong")[1].classList.toggle("tp-finance-negative", Number(s.balance_yield_net_cents || 0) < 0);
+    document.querySelectorAll("#financeSummary article strong")[3].classList.toggle("tp-finance-negative", Number(s.operating_result_cents || 0) < 0);
     document.querySelectorAll("#financeSummary article small")[0].textContent = `${Number(s.recharge_count || 0).toLocaleString("pt-BR")} recargas · ${formatAdminCreditMoney(s.recharge_provider_fees_cents)} em tarifas · ${formatAdminCreditMoney(s.recharge_refunds_cents)} em estornos · ${Number(s.recharge_fee_data_pending_count || 0)} sem tarifa (líquido provisório bruto)`;
-    document.querySelectorAll("#financeSummary article small")[3].textContent = `${Number(s.payable_count || 0).toLocaleString("pt-BR")} conta(s) pendente(s)`;
+    document.querySelectorAll("#financeSummary article small")[1].textContent = `${formatAdminCreditMoney(s.balance_yield_gain_cents)} positivos · ${formatAdminCreditMoney(s.balance_yield_loss_cents)} negativos`;
+    document.querySelectorAll("#financeSummary article small")[4].textContent = `${Number(s.payable_count || 0).toLocaleString("pt-BR")} conta(s) pendente(s)`;
   } catch (error) {
     document.querySelectorAll("#financeSummary article strong").forEach(node => { node.textContent = "—"; });
     document.getElementById("financeExpenseStatus").textContent = error.message || "Não foi possível carregar o resumo financeiro.";
@@ -2097,6 +2112,7 @@ function setFinanceTab(name) {
     panel.hidden = panel.id !== `financePanel${name[0].toUpperCase()}${name.slice(1)}`;
   if (name === "suppliers") loadFinanceSuppliers();
   if (name === "transactions") loadFinanceTransactions(0);
+  if (name === "mpBalance") loadFinanceMpMovements(0);
 }
 
 async function loadFinanceTransactions(offset = financeTransactionOffset) {
@@ -2132,6 +2148,82 @@ async function loadFinanceTransactions(offset = financeTransactionOffset) {
     document.getElementById("financeTransactionsNext").disabled = !data.purchases_has_more;
     document.getElementById("financeTransactionsSync").disabled = !financeTransactionRows.some(item => item.payment_id && item.status !== "refunded");
   } catch (error) { status.textContent = error.message || "Não foi possível carregar as transações."; }
+}
+
+async function loadFinanceMpMovements(offset = financeMpMovementOffset) {
+  const status = document.getElementById("financeMpStatus");
+  status.textContent = "Carregando movimentações importadas…";
+  try {
+    const query = new URLSearchParams({ limit: String(financeMpMovementPageSize), offset: String(Math.max(0, offset)) });
+    const data = await apiFetch(`/api/admin/finance/mercadopago/movements?${query}`);
+    if (!data.success) throw new Error(data.error || "Não foi possível carregar as movimentações do Mercado Pago.");
+    financeMpMovements = data.rows || []; financeMpMovementOffset = Number(data.offset || 0);
+    const body = document.getElementById("financeMpRows"); body.replaceChildren();
+    const kinds = { yield_gain: "Rendimento positivo", yield_loss: "Rendimento negativo", transfer: "Transferência/saque", expense_candidate: "Saída para conciliar" };
+    for (const item of financeMpMovements) {
+      const tr = document.createElement("tr"), linked = item.linked_expense_id;
+      const details = `${item.description || item.transaction_type || "Movimentação Mercado Pago"}${item.source_id ? ` · ID ${item.source_id}` : ""}`;
+      let reconciliation = "—";
+      if (item.movement_kind === "transfer") reconciliation = "Transferência; não reduz o resultado";
+      else if (item.movement_kind === "expense_candidate" && linked) reconciliation = `Vinculada à despesa #${linked}`;
+      else if (item.movement_kind === "expense_candidate") {
+        const matches = item.matches || [];
+        reconciliation = `<div class="tp-admin-row-actions"><select class="form-select" data-mp-expense-select aria-label="Despesa existente com o mesmo valor"><option value="">${matches.length ? "Vincular despesa existente…" : "Nenhuma despesa do mesmo valor"}</option>${matches.map(expense => `<option value="${Number(expense.id)}">#${Number(expense.id)} · ${esc(expense.description)} · ${esc(expense.status === "paid" ? "paga" : "a pagar")}</option>`).join("")}</select><button class="btn btn-nb btn-dark" type="button" data-mp-expense-link ${matches.length ? "" : "disabled"}>Vincular</button><button class="btn btn-nb btn-success" type="button" data-mp-expense-create>Criar paga (Outros)</button></div>`;
+      }
+      tr.innerHTML = `<td>${esc(formatFinanceDate(item.occurred_at))}</td><td><strong>${esc(details)}</strong><small class="tp-dashboard-email">${esc(item.transaction_type || "")}</small></td><td class="${Number(item.amount_cents) >= 0 ? "tp-credit-in" : "tp-credit-out"}">${esc(formatAdminCreditMoney(item.amount_cents))}</td><td>${esc(kinds[item.movement_kind] || item.movement_kind)}</td><td>${reconciliation}</td>`;
+      tr.querySelector("[data-mp-expense-link]")?.addEventListener("click", () => {
+        const expenseId = Number(tr.querySelector("[data-mp-expense-select]")?.value || 0);
+        if (expenseId) reconcileFinanceMpMovement(item, { expense_id: expenseId });
+      });
+      tr.querySelector("[data-mp-expense-create]")?.addEventListener("click", () => reconcileFinanceMpMovement(item, { create_expense: true }));
+      body.appendChild(tr);
+    }
+    if (!body.children.length) body.innerHTML = '<tr><td colspan="5">Nenhuma movimentação importada neste relatório.</td></tr>';
+    const total = Number(data.total || 0);
+    document.getElementById("financeMpPageStatus").textContent = `${total ? financeMpMovementOffset + 1 : 0}–${Math.min(financeMpMovementOffset + financeMpMovements.length, total)} de ${total.toLocaleString("pt-BR")}`;
+    document.getElementById("financeMpPrev").disabled = financeMpMovementOffset <= 0;
+    document.getElementById("financeMpNext").disabled = !data.has_more;
+    status.textContent = `${total.toLocaleString("pt-BR")} movimentação(ões) importada(s).`;
+  } catch (error) { status.textContent = error.message || "Não foi possível carregar as movimentações."; }
+}
+
+async function reconcileFinanceMpMovement(item, payload) {
+  const status = document.getElementById("financeMpStatus"); status.textContent = "Conciliando saída com a despesa…";
+  try {
+    const result = await apiFetch(`/api/admin/finance/mercadopago/movements/${Number(item.id)}/reconcile`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+    });
+    if (!result.success) throw new Error(result.error || "Não foi possível conciliar esta saída.");
+    await Promise.all([loadFinanceSummaryData(), loadFinanceExpenses(0), loadFinanceMpMovements(financeMpMovementOffset)]);
+    status.textContent = result.created ? "Nova despesa paga criada e vinculada à saída." : "Saída vinculada; se a despesa estava pendente, foi marcada como paga.";
+  } catch (error) { status.textContent = error.message || "Não foi possível conciliar esta saída."; }
+}
+
+async function syncFinanceMpReport() {
+  const button = document.getElementById("financeMpSync"), status = document.getElementById("financeMpStatus");
+  const begin_date = document.getElementById("financeMpBegin").value, end_date = document.getElementById("financeMpEnd").value;
+  if (!begin_date || !end_date || begin_date > end_date) { status.textContent = "Informe um período válido de até 60 dias."; return; }
+  button.disabled = true; status.textContent = "Solicitando relatório ao Mercado Pago…";
+  try {
+    const started = await apiFetch("/api/admin/finance/mercadopago/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ begin_date, end_date }) });
+    if (!started.success) throw new Error(started.error || "Não foi possível solicitar o relatório.");
+    if (started.configured_now) status.textContent = "Configuração do relatório preparada. Aguardando geração pelo Mercado Pago…";
+    const jobId = started.job.id;
+    for (let attempt = 0; attempt < 36; attempt++) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 5000));
+      const result = await apiFetch(`/api/admin/finance/mercadopago/reports/${encodeURIComponent(jobId)}`);
+      if (!result.success) throw new Error(result.error || "Falha ao consultar o processamento do relatório.");
+      if (result.job?.status === "completed") {
+        await Promise.all([loadFinanceSummaryData(), loadFinanceMpMovements(0)]);
+        status.textContent = `${Number(result.job.imported_count || 0)} movimentação(ões) nova(s); ${Number(result.job.duplicate_count || 0)} já estavam importadas. Rendimentos já entram no resumo financeiro.`;
+        return;
+      }
+      if (result.job?.status === "failed") throw new Error("A importação do relatório falhou. Tente novamente e, se persistir, consulte os logs financeiros.");
+      status.textContent = "Relatório em preparação no Mercado Pago…";
+    }
+    status.textContent = "O Mercado Pago ainda está preparando o arquivo. Você pode clicar novamente mais tarde para continuar a consulta.";
+  } catch (error) { status.textContent = error.message || "Não foi possível sincronizar o extrato."; }
+  finally { button.disabled = false; }
 }
 
 function formatAdminCreditMoney(cents) {
@@ -2701,7 +2793,7 @@ document.getElementById("adminCreditMovementsRefresh").addEventListener("click",
 document.getElementById("adminCreditMovementPrev").addEventListener("click", () => loadAdminCreditMovements(Math.max(0, adminCreditMovementOffset - adminCreditMovementPageSize)));
 document.getElementById("adminCreditMovementNext").addEventListener("click", () => loadAdminCreditMovements(adminCreditMovementOffset + adminCreditMovementPageSize));
 document.querySelectorAll(".tp-finance-tabs [role=tab]").forEach((tab, index, tabs) => {
-  tab.addEventListener("click", () => setFinanceTab(({ financeTabSuppliers: "suppliers", financeTabTransactions: "transactions", financeTabExpenses: "expenses" })[tab.id]));
+  tab.addEventListener("click", () => setFinanceTab(({ financeTabSuppliers: "suppliers", financeTabTransactions: "transactions", financeTabExpenses: "expenses", financeTabMpBalance: "mpBalance" })[tab.id]));
   tab.addEventListener("keydown", event => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -2710,7 +2802,7 @@ document.querySelectorAll(".tp-finance-tabs [role=tab]").forEach((tab, index, ta
   });
 });
 document.getElementById("financeRange").addEventListener("change", loadFinanceSummaryData);
-document.getElementById("financeRefresh").addEventListener("click", () => Promise.all([loadFinanceSummaryData(), loadFinanceExpenses(0), loadFinanceSuppliers()]));
+document.getElementById("financeRefresh").addEventListener("click", () => Promise.all([loadFinanceSummaryData(), loadFinanceExpenses(0), loadFinanceSuppliers(), loadFinanceMpMovements(financeMpMovementOffset)]));
 document.getElementById("financeNewExpense").addEventListener("click", () => openFinanceExpenseForm());
 document.getElementById("financeCancelExpense").addEventListener("click", () => { const form = document.getElementById("financeExpenseForm"); form.reset(); form.hidden = true; form.elements.namedItem("id").value = ""; });
 document.getElementById("financeExpenseForm").addEventListener("submit", submitFinanceExpense);
@@ -2734,6 +2826,15 @@ document.getElementById("financeTransactionsSync").addEventListener("click", asy
     status.textContent = `${Number(result.synced || 0)} transação(ões) reconsultada(s); ${Number(result.unavailable || 0)} sem dados disponíveis.`;
   } catch (error) { status.textContent = error.message || "Não foi possível sincronizar os dados."; button.disabled = false; }
 });
+document.getElementById("financeMpSync").addEventListener("click", syncFinanceMpReport);
+document.getElementById("financeMpPrev").addEventListener("click", () => loadFinanceMpMovements(Math.max(0, financeMpMovementOffset - financeMpMovementPageSize)));
+document.getElementById("financeMpNext").addEventListener("click", () => loadFinanceMpMovements(financeMpMovementOffset + financeMpMovementPageSize));
+(() => {
+  const today = new Date(), end = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1), begin = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+  const dateValue = value => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  document.getElementById("financeMpBegin").value = dateValue(begin);
+  document.getElementById("financeMpEnd").value = dateValue(end);
+})();
 document.getElementById("financeNewSupplier").addEventListener("click", () => openFinanceSupplierForm());
 document.getElementById("financeCancelSupplier").addEventListener("click", () => { const form = document.getElementById("financeSupplierForm"); form.reset(); form.hidden = true; form.elements.namedItem("id").value = ""; });
 document.getElementById("financeSupplierForm").addEventListener("submit", event => {
