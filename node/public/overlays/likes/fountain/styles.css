@@ -19,8 +19,9 @@ html.overlay-document, html.overlay-document body, body.fountain-overlay {
   will-change: transform, opacity;
   animation: fountain-rise var(--particle-duration) cubic-bezier(.18,.62,.34,1) forwards;
 }
-.fountain-heart { color: var(--particle-color, var(--tp-pink)); filter: drop-shadow(0 .125rem .25rem var(--tp-black)); }
+.fountain-heart { color: var(--particle-color, var(--tp-pink)); }
 .fountain-heart svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.fountain-heart svg .heart-shadow { fill: var(--tp-black); opacity: .38; }
 .fountain-avatar {
   display: grid;
   place-items: center;
@@ -35,33 +36,33 @@ html.overlay-document, html.overlay-document body, body.fountain-overlay {
 }
 .fountain-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 @keyframes fountain-rise {
-  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.72) rotate(-8deg); }
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
   10% { opacity: 1; }
-  55% { opacity: .92; transform: translate3d(var(--particle-drift), -52svh, 0) scale(1) rotate(7deg); }
-  72% { opacity: .82; transform: translate3d(var(--particle-drift), -70svh, 0) scale(.94) rotate(5deg); }
-  90% { opacity: 0; transform: translate3d(var(--particle-drift), -88svh, 0) scale(.84) rotate(-5deg); }
-  100% { opacity: 0; transform: translate3d(var(--particle-drift), -94svh, 0) scale(.8) rotate(-10deg); }
+  55% { opacity: .92; transform: translate3d(var(--particle-drift), -52svh, 0); }
+  72% { opacity: .82; transform: translate3d(var(--particle-drift), -70svh, 0); }
+  90% { opacity: 0; transform: translate3d(var(--particle-drift), -88svh, 0); }
+  100% { opacity: 0; transform: translate3d(var(--particle-drift), -94svh, 0); }
 }
 .fountain[data-animation="rise"] .fountain-particle { animation-name:fountain-rise-fast; animation-duration:3.4s; }
 .fountain[data-animation="pop"] .fountain-particle { animation-name:fountain-pop; animation-duration:2.4s; }
 .fountain[data-animation="sway"] .fountain-particle { animation-name:fountain-sway; }
 @keyframes fountain-rise-fast {
-  0% { opacity:0; transform:translate3d(0,0,0) scale(.55); }
+  0% { opacity:0; transform:translate3d(0,0,0); }
   12% { opacity:1; }
-  100% { opacity:0; transform:translate3d(var(--particle-drift),-96svh,0) scale(.72); }
+  100% { opacity:0; transform:translate3d(var(--particle-drift),-96svh,0); }
 }
 @keyframes fountain-pop {
-  0%,100% { opacity:0; transform:translate3d(0,0,0) scale(.45); }
+  0%,100% { opacity:0; transform:translate3d(0,0,0); }
   15%,65% { opacity:1; }
-  35% { transform:translate3d(var(--particle-drift),-42svh,0) scale(1.18); }
-  75% { opacity:.8; transform:translate3d(var(--particle-drift),-72svh,0) scale(.82); }
+  35% { transform:translate3d(var(--particle-drift),-42svh,0); }
+  75% { opacity:.8; transform:translate3d(var(--particle-drift),-72svh,0); }
 }
 @keyframes fountain-sway {
-  0% { opacity:0; transform:translate3d(0,0,0) scale(.72) rotate(-12deg); }
+  0% { opacity:0; transform:translate3d(0,0,0); }
   10% { opacity:1; }
-  35% { transform:translate3d(calc(var(--particle-drift) * -1),-35svh,0) scale(1) rotate(12deg); }
-  65% { opacity:.9; transform:translate3d(var(--particle-drift),-67svh,0) scale(.94) rotate(-10deg); }
-  100% { opacity:0; transform:translate3d(calc(var(--particle-drift) * -1),-94svh,0) scale(.8) rotate(9deg); }
+  35% { transform:translate3d(calc(var(--particle-drift) * -1),-35svh,0); }
+  65% { opacity:.9; transform:translate3d(var(--particle-drift),-67svh,0); }
+  100% { opacity:0; transform:translate3d(calc(var(--particle-drift) * -1),-94svh,0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fountain-particle,.fountain[data-animation] .fountain-particle { bottom: 0; transform: translateY(-3rem); animation-name: fountain-fade; animation-duration: 1s; }

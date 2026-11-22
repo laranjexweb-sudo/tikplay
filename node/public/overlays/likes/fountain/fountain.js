@@ -1,11 +1,23 @@
 const params = new URLSearchParams(location.search);
-const token = params.get('tk') || localStorage.getItem('token');
+const rawToken = params.get('tk') || localStorage.getItem('token') || '';
+const token = String(rawToken).split('?')[0].split('&')[0];
 const root = document.querySelector('[data-fountain]');
 const demo = params.get('demo') === '1';
-const heartSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29 3 16C-5 7 7-3 16 6c9-9 21 1 13 10Z"/></svg>';
+const controlPreview = params.get('preview') === '1';
+const heartSvg = '<svg viewBox="0 0 32 32" aria-hidden="true"><path class="heart-shadow" d="M16 29 3 16C-5 7 7-3 16 6c9-9 21 1 13 10Z" transform="translate(1.4 1.4)"/><path d="M16 29 3 16C-5 7 7-3 16 6c9-9 21 1 13 10Z"/></svg>';
+const MAX_PARTICLES = 48;
 let closing = false;
 let demoTimer;
+let lastReportedConnection = '';
 let fountainConfig = { animation: 'float', heart_colors: ['#ff4d6d'] };
+
+function reportConnection(state, code = null) {
+  if (!controlPreview || lastReportedConnection === `${state}:${code || ''}`) return;
+  lastReportedConnection = `${state}:${code || ''}`;
+  window.opener?.postMessage({
+    type: 'likes-overlay-connection-status', version: 'fountain', state, code
+  }, location.origin);
+}
 
 function applyFountainConfig(config = {}) {
   fountainConfig = {
@@ -30,6 +42,7 @@ async function loadFountainConfig() {
 
 function random(min, max) { return min + Math.random() * (max - min); }
 function addParticle(kind, item, x, options = {}) {
+  if (root.childElementCount >= MAX_PARTICLES) return;
   const particle = document.createElement('span');
   particle.className = `fountain-particle fountain-${kind}`;
   particle.style.setProperty('--particle-x', `${x}%`);
@@ -73,10 +86,18 @@ function burst(item, amount) {
     window.setTimeout(() => addParticle('heart', item, Math.max(4, Math.min(96, x + random(-10, 10)))), index * 90);
   }
 }
-function connect() {
-  if (!token) return;
+function connect(socketToken = rawToken, retriedWithCleanToken = false) {
+  if (!socketToken) { reportConnection('token-missing', 'OVERLAY_TOKEN_MISSING'); return; }
   const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  const socket = new WebSocket(`${protocol}://${location.host}/browser?token=${encodeURIComponent(token)}`);
+  reportConnection('connecting');
+  let socket;
+  try {
+    socket = new WebSocket(`${protocol}://${location.host}/browser?token=${encodeURIComponent(socketToken)}`);
+  } catch {
+    reportConnection('failed', 'OVERLAY_WS_START_FAILED');
+    return;
+  }
+  socket.onopen = () => reportConnection('connected');
   socket.onmessage = event => {
     try {
       const message = JSON.parse(event.data);
@@ -88,10 +109,24 @@ function connect() {
     } catch { /* ignora mensagens de outros módulos */ }
   };
   socket.onclose = event => {
-    if (event.code === 1008 || closing) return;
-    window.setTimeout(connect, 3000);
+    if (closing) return;
+    if (event.code === 1008) {
+      if (!retriedWithCleanToken && token && token !== socketToken) {
+        reportConnection('retrying', 'OVERLAY_WS_AUTH_RETRY');
+        window.setTimeout(() => connect(token, true), 0);
+        return;
+      }
+      reportConnection('auth-failed', 'OVERLAY_WS_AUTH_FAILED');
+      return;
+    }
+    reportConnection('reconnecting', 'OVERLAY_WS_DISCONNECTED');
+    window.setTimeout(() => connect(token || socketToken, true), 3000);
   };
-  window.addEventListener('pagehide', () => { closing = true; socket.close(); }, { once: true });
+  window.addEventListener('pagehide', () => {
+    closing = true;
+    reportConnection('closed');
+    socket.close();
+  }, { once: true });
 }
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.data?.type !== 'likes-overlay-preview-config') return;

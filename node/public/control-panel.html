@@ -7050,18 +7050,28 @@ async function testPresenterLevelOverlay(scenario,axis='gifter') {
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
 }
+const likesOverlayOpenedWindows={};
+window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.data?.type!=='likes-overlay-connection-status')return;
+  const {version,state}=event.data;
+  if(version!=='fountain'||likesOverlayOpenedWindows[version]!==event.source)return;
+  const status=document.getElementById('likesOverlayFountainStatus');
+  if(!status)return;
+  const labels={connecting:'Prévia aberta; conectando à fonte…',connected:'Prévia conectada; curtidas chegando pelo WebSocket.',retrying:'Token com sufixo detectado; tentando novamente com o token limpo…',reconnecting:'Conexão interrompida; tentando reconectar…',closed:'Prévia encerrada.','token-missing':'Token ausente no link da prévia.',failed:'Não foi possível abrir a conexão da prévia.','auth-failed':'A autenticação da prévia falhou. Gere um novo link para atualizar o token.'};
+  status.textContent=labels[state]||'Estado da conexão da prévia atualizado.';
+});
 async function likesOverlayLink(version,copy) {
   const statusId={v2:'likesOverlayV2Status',v3:'likesOverlayV3Status',fountain:'likesOverlayFountainStatus'}[version];
   const status=document.getElementById(statusId);
-  const opened=copy?null:window.open('about:blank','_blank');if(opened)opened.opener=null;
+  const opened=copy?null:window.open('about:blank','_blank');
   status.textContent='Preparando link público…';
   try {
     const data=await apiFetch('/api/game/room-link',{method:'POST'});
     if(!data.success)throw Error(data.error || 'Não foi possível gerar o link.');
     const url=new URL('/overlays/likes/'+version+'/overlay.html',location.origin);
-    url.searchParams.set('room',data.room);url.searchParams.set('tk',data.token);if(version!=='fountain')url.searchParams.set('rev','preferences-20261014-7');
+    url.searchParams.set('tk',data.token);url.searchParams.set('room',data.room);if(version!=='fountain')url.searchParams.set('rev','preferences-20261014-7');else if(!copy)url.searchParams.set('preview','1');
     if(copy){await navigator.clipboard.writeText(url.href);status.textContent='Link público copiado. Cole na fonte de navegador.';}
-    else if(opened){opened.location.href=url.href;status.textContent='Sobreposição aberta.';}
+    else if(opened){if(version==='fountain')likesOverlayOpenedWindows[version]=opened;else opened.opener=null;opened.location.href=url.href;status.textContent=version==='fountain'?'Prévia aberta; aguardando conexão…':'Sobreposição aberta.';}
     else status.textContent='Permita abrir a janela ou use Copiar link público.';
   }catch(err){if(opened)opened.close();status.textContent=err.message;}
 }

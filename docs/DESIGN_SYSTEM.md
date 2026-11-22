@@ -1,3 +1,5 @@
+> 2026-11-22: Curtidas flutuantes (`fountain`) remove filtro por partícula, mantém `will-change`, limita animações a 48 partículas e movimenta com `translate3d`/opacidade. A prévia aberta pelo painel informa o estado do WebSocket e tenta uma vez com o JWT limpo após fechamento `1008`; o token fica antes de `room` no link. Sem alterar eventos ou autenticação do servidor. Ver `docs/likes-overlay-fountain.md`.
+
 > 2026-11-02: PWA Sons mobile declara `apple-touch-icon` 180×180 e metadados de Web Clip para o atalho de tela inicial no iOS.
 
 > 2026-11-02: Painel ganhou acesso “Áudio mobile”; quando o login parte da PWA, autenticação e sessão expirada retornam à tela de sons por destino interno permitido.
