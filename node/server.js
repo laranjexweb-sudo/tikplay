@@ -155,8 +155,8 @@ for (const [legacy, target] of Object.entries(LEGACY_PAGES)) {
 }
 
 app.use(express.json());
-// Ícones sincronizados ficam em dados persistentes; public/ continua como fallback.
-app.use("/gift-images", express.static(GIFT_IMAGES_DIR, { maxAge: "1d" }));
+// O catálogo usa um único diretório canônico para ícones persistentes.
+app.use("/gift-images", express.static(GIFT_IMAGES_DIR, { maxAge: "1d", fallthrough: false }));
 app.use(express.static(PUBLIC_DIR));
 express.static.mime.define({ "image/webp": ["webp"] });
 app.get("/sons-mobile/manifest.json", (req, res) => res.sendFile(path.join(PUBLIC_DIR, "mobile-sounds-manifest.json")));

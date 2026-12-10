@@ -1,6 +1,6 @@
 # Migração do Catálogo de Presentes — TikPlay
 
-**Status:** Fases de catálogo concluídas; persistência de arquivos locais atualizada em 10/12/2026 · **Origem dos IDs:** TikTokLive `gift_info`
+**Status:** Fases de catálogo concluídas; ícones centralizados em diretório canônico em 10/12/2026 · **Origem dos IDs:** TikTokLive `gift_info`
 **Documento vivo.** Ao concluir cada fase, marque o progresso em §11.
 
 ---
@@ -62,7 +62,7 @@ Tabela `gifts` (em `node/data.db`):
 | `name_pt` | TEXT NULL | alias PT quando conhecido |
 | `diamond_count` | INTEGER | valor em moedas |
 | `icon_url` | TEXT | URL da CDN do TikTok |
-| `icon_local` | TEXT | nome do arquivo servido de `node/data/gift-images/`; imagens versionadas antigas são fallback |
+| `icon_local` | TEXT | nome do arquivo servido exclusivamente do diretório canônico `node/data/gift-images/` |
 | `status` | TEXT | `'active'` \| `'unavailable'` |
 | `first_seen` | INTEGER | unix ts |
 | `last_seen` | INTEGER | unix ts (preservado quando ausente na sync) |
@@ -166,7 +166,7 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
   `tenant_gift_config` (hint/riddle/size/letter/tres/sound_alerts) e `duelo_config`
   (gifts + settings, incluindo `{side: ...}`/`special_attacks`); preenche apenas quando há ID
   real (senão preserva nome); regenera derivados. (Validado: sem ID → 0 mudanças; com ID → converte.)
-- [x] **Persistência operacional** — sincronizador baixa ícones em `node/data/gift-images/`; JSONs versionados ficam somente como seed/fallback. Para migrar uma VPS com alterações locais, usar `python/migrate_gift_runtime_data.py` e seguir `docs/persistencia-catalogo-presentes.md`.
+- [x] **Persistência operacional** — sincronizador baixa ícones em `node/data/gift-images/`; JSONs versionados ficam somente como seed. O servidor só publica o diretório canônico. Para consolidar VPS com imagens legadas, usar `python/migrate_gift_runtime_data.py` e seguir `docs/persistencia-catalogo-presentes.md`.
 - [x] **Fase 5** — Validação offline do fluxo (schema, seed, upsert/diff, match ID-first, migração,
   endpoints, JS do painel) concluída. **Pendente:** validação com LIVE real (sync `/gift/list/`,
   gifts reais em partida) e só então considerar remover o fallback por nome.
@@ -179,7 +179,7 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
    e caindo para conexão com LIVE quando necessário.
 2. **Dono do DDL:** `node/db.js` (python faz `CREATE TABLE IF NOT EXISTS` idêntico apenas para
    robustez standalone).
-3. **Ícones:** `node/data/gift-images/<id>.<ext>` por padrão (configurável); `gift-image-map.json` é uma cópia local `nome→arquivo` em `node/data/`.
+3. **Ícones:** um diretório canônico `node/data/gift-images/` por padrão (configurável); `gift-image-map.json` é uma cópia local `nome→arquivo` em `node/data/`. `node/public/gift-images/` é apenas fonte temporária para consolidar instalações antigas e não é servido.
 4. **IDs como TEXT** em todo lugar (IDs do TikTok são inteiros grandes).
 
 ---
