@@ -452,6 +452,42 @@ function renderActiveGift(giftName) {
   syncSidebarGiftPrompt();
 }
 
+function giftImagePath(giftRef) {
+  const item = giftRef && typeof giftRef === "object" ? giftRef : null;
+  const keys = item
+    ? [item.id, item.gift_id, item.name, item.name_en, item.name_pt, item.gift_name]
+    : [giftRef];
+  const direct = item?.icon_local;
+  const value = direct || keys.map((key) => key == null ? "" : giftImageMap[String(key)]).find(Boolean) || "";
+  let filename = String(value).trim().replace(/\\/g, "/");
+  if (!filename) return "";
+  if (/^https?:\/\//i.test(filename)) return filename;
+  filename = filename.replace(/^\/+/, "").replace(/^gift-images\//i, "");
+  if (filename.split("/").some((part) => part === ".." || part === ".")) return "";
+  return "/gift-images/" + filename.split("/").map(encodeURIComponent).join("/");
+}
+
+function setGiftPromptImage(img, fallback, giftRef, fallbackIcon) {
+  const src = giftImagePath(giftRef);
+  if (fallback) {
+    fallback.textContent = fallbackIcon || "🎁";
+    fallback.style.display = src ? "none" : "inline";
+  }
+  if (!img) return;
+  img.onerror = () => {
+    img.removeAttribute("src");
+    img.style.display = "none";
+    if (fallback) fallback.style.display = "inline";
+  };
+  if (src) {
+    img.src = src;
+    img.style.display = "block";
+  } else {
+    img.removeAttribute("src");
+    img.style.display = "none";
+  }
+}
+
 let sidebarGiftPromptTimer = null;
 let sidebarGiftPromptSlide = "hint";
 let sidebarGiftPromptAnimationToken = 0;
@@ -516,14 +552,8 @@ function renderSidebarGiftPrompt(slide, animate = false) {
     line.classList.remove("gift-prompt-enter");
     if (animate) void line.offsetWidth;
   }
-  if (img) {
-    img.removeAttribute("src");
-    img.style.display = "none";
-  }
-  if (riddleIcon) {
-    riddleIcon.textContent = isBoss ? "⚔️" : isLetter ? "🔤" : "💡";
-    riddleIcon.style.display = "inline";
-  }
+  const giftRef = isLetter ? state.letterGift : state.activeGift;
+  setGiftPromptImage(img, riddleIcon, giftRef, isBoss ? "⚔️" : isLetter ? "🔤" : "💡");
   if (iconBox) {
     iconBox.style.display = "flex";
   }
@@ -657,18 +687,24 @@ function handleRouletteDrop(msg) {
 function showCardHintWord(word) {
   const std = document.getElementById("rouletteStandardView");
   const rev = document.getElementById("rouletteRevealView");
+  const img = document.getElementById("rouletteGiftImg");
+  const riddleIcon = document.getElementById("rouletteRiddleIcon");
   const titleEl = document.getElementById("rouletteTitle");
   const subEl = document.getElementById("rouletteSub");
 
   if (std) std.style.display = "block";
   if (rev) rev.style.display = "none";
+  setGiftPromptImage(img, riddleIcon, state.activeGift, state.isFinalBoss ? "⚔️" : "💡");
   if (titleEl) {
-    titleEl.textContent = (word || "").toUpperCase();
-    titleEl.style.color = "#a78bfa";
-    titleEl.style.textShadow = "0 0 8px rgba(167,139,250,0.6)";
+    titleEl.textContent = state.isFinalBoss ? "🔥 BOSS FINAL" : "DICA REVELADA";
+    titleEl.style.color = state.isFinalBoss ? "#fbbf24" : "#a78bfa";
+    titleEl.style.textShadow = state.isFinalBoss
+      ? "0 0 10px rgba(251, 191, 36, 0.8)"
+      : "0 0 8px rgba(167,139,250,0.6)";
   }
   if (subEl) {
-    subEl.textContent = "Última dica revelada";
+    const clue = String(word || "").trim();
+    subEl.textContent = clue ? `Última dica: ${clue}` : "Dica revelada nesta rodada";
   }
 }
 
@@ -961,14 +997,14 @@ function renderBoxes() {
   container.style.removeProperty("--secret-number-scale");
   container.style.removeProperty("--secret-box-font-size");
   if (wordAreaMode === "letter_gift_prompt" && letterPromptEligible()) {
-    renderGiftPromptCard("🔤", "Primeira letra ainda não revelada");
+    renderGiftPromptCard(state.letterGift, "Primeira letra ainda não revelada", "🔤");
     return;
   }
   container.innerHTML = "";
   // Tamanho oculto: informa que a palavra ainda não foi revelada por completo.
   const locked = state.sizeGift && !state.sizeRevealed && !state.finished;
   if (locked) {
-    renderGiftPromptCard("🔒", "Tamanho da palavra ainda não revelado");
+    renderGiftPromptCard(state.sizeGift, "Tamanho da palavra ainda não revelado", "🔒");
     return;
   }
   const n = state.secretLength;
@@ -1000,16 +1036,28 @@ function renderBoxes() {
   fitSecretLetterGrid(container);
 }
 
-function renderGiftPromptCard(icon, text) {
+function renderGiftPromptCard(giftRef, text, fallbackIcon) {
   const container = document.getElementById("secretBoxes");
   if (!container) return;
   container.innerHTML = "";
   const wrap = document.createElement("div");
   wrap.className = "size-lock";
+  const image = document.createElement("img");
+  image.className = "size-lock-img";
+  image.alt = "";
   const emoji = document.createElement("span");
   emoji.className = "size-lock-emoji";
-  emoji.textContent = icon || "🔒";
+  emoji.textContent = fallbackIcon || "🎁";
   emoji.setAttribute("aria-hidden", "true");
+  const imageSrc = giftImagePath(giftRef);
+  image.style.display = imageSrc ? "block" : "none";
+  emoji.style.display = imageSrc ? "none" : "inline";
+  image.onerror = () => {
+    image.remove();
+    emoji.style.display = "inline";
+  };
+  if (imageSrc) image.src = imageSrc;
+  wrap.appendChild(image);
   wrap.appendChild(emoji);
   const txt = document.createElement("span");
   txt.className = "size-lock-text";
@@ -1791,7 +1839,13 @@ async function loadGiftImageMap() {
   try {
     const res = await fetch("/api/gift-image-map");
     const data = await res.json();
-    if (data.success) giftImageMap = data.map || {};
+    if (data.success) {
+      giftImageMap = data.map || {};
+      if (state.currentGameId) {
+        renderActiveGift(state.activeGift);
+        renderBoxes();
+      }
+    }
   } catch {}
 }
 
@@ -1980,10 +2034,16 @@ function processDicaQueue() {
     const userEl = document.getElementById("dicaUser");
     const wordEl = document.getElementById("dicaWord");
 
-    const filename = giftImageMap[current.giftName];
+    const imagePath = giftImagePath(current.giftName);
     if (img) {
-      img.src = filename ? `/gift-images/${filename}` : "";
-      img.style.display = filename ? "block" : "none";
+      img.onerror = () => { img.style.display = "none"; };
+      if (imagePath) {
+        img.src = imagePath;
+        img.style.display = "block";
+      } else {
+        img.removeAttribute("src");
+        img.style.display = "none";
+      }
     }
     if (userEl) userEl.textContent = current.user;
     if (wordEl) {
