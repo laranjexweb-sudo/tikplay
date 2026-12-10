@@ -1629,7 +1629,7 @@
   <footer class="tts-credit-trust"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span>Pagamento processado pelo Mercado Pago</span></footer>
 </dialog>
 
-<script src="/ui/gift-image.js?v=20261210-v3"></script>
+<script src="/ui/gift-image.js?v=20261210-v4"></script>
 <script>
 const token = localStorage.getItem("token");
 window.addEventListener('message', event => {
@@ -2211,7 +2211,7 @@ function renderSoundGiftPicker() {
   soundGiftMatches.forEach((gift, i) => {
     const item = document.createElement("div"); item.className = "ac-item"; item.setAttribute("role", "option"); item.id = "soundGiftOption_" + i; item.setAttribute("aria-selected", "false");
     const imageUrl = giftImageUrl(gift);
-    if (imageUrl) { const img = document.createElement("img"); img.src = imageUrl; img.alt = ""; img.onerror = () => { if (!window.TikPlayGiftImages?.fallback(img, gift)) img.remove(); }; item.appendChild(img); }
+    if (imageUrl) { const img = document.createElement("img"); img.src = imageUrl; img.alt = ""; img.onerror = () => img.remove(); item.appendChild(img); }
     const label = document.createElement("span"); label.className = "ac-name"; label.textContent = getGiftLabel(gift.name); item.appendChild(label);
     const diamonds = document.createElement("span"); diamonds.className = "ac-diam"; diamonds.textContent = (gift.diamond_count || 0) + " 💎"; item.appendChild(diamonds);
     if (String(gift.status || "active") === "unavailable") { item.style.opacity = "0.55"; const badge = document.createElement("span"); badge.className = "ac-badge"; badge.textContent = "indisponível"; item.appendChild(badge); }
@@ -2256,7 +2256,7 @@ function renderSoundAlerts() {
   }).join('') : '<p class="panel-copy">Nenhum alerta configurado ainda.</p>';
   container.querySelectorAll(".gift-img img").forEach((image, index) => {
     const gift = giftByName(gifts[index]);
-    image.onerror = () => { if (!window.TikPlayGiftImages?.fallback(image, gift)) image.remove(); };
+    image.onerror = () => image.remove();
   });
   bindSoundGiftPicker();
 }
@@ -3123,10 +3123,7 @@ function giftImageUrl(gift) {
 
 function bindGiftImageFallbacks(root) {
   root?.querySelectorAll(".ac-item img").forEach((image) => {
-    const gift = giftByName(image.closest(".ac-item")?.dataset.val || "");
-    image.onerror = () => {
-      if (!window.TikPlayGiftImages?.fallback(image, gift)) image.remove();
-    };
+    image.onerror = () => image.remove();
   });
 }
 
@@ -3283,7 +3280,7 @@ function createGiftPicker(opts) {
         const img = document.createElement("img");
         img.src = imageUrl;
         img.alt = "";
-        img.onerror = () => { if (!window.TikPlayGiftImages?.fallback(img, g)) img.remove(); };
+        img.onerror = () => img.remove();
         item.appendChild(img);
       }
       const nameEl = document.createElement("span");
@@ -3673,13 +3670,18 @@ async function saveGiftConfig() { return giftSaver.flush(); }
 
 async function loadGiftCatalog() {
   try {
-    const [tagsRes, mapRes] = await Promise.all([
+    const [tagsRes, mapRes, legacyMapRes] = await Promise.all([
       fetch("/api/gift-tags"),
       fetch("/api/gift-image-map"),
+      fetch("/gift-image-map.json?v=20261210-v1", { cache: "no-store" }),
     ]);
-    const tagsData = await tagsRes.json();
-    const mapData = await mapRes.json();
-    soundGiftImageMap = mapData.map || {};
+    const tagsData = tagsRes.ok ? await tagsRes.json() : { gifts: [] };
+    let mapData = { map: {} };
+    let legacyMap = {};
+    try { if (mapRes.ok) mapData = await mapRes.json(); } catch {}
+    try { if (legacyMapRes.ok) legacyMap = await legacyMapRes.json(); } catch {}
+    const allImageMap = { ...legacyMap, ...(mapData.map || {}) };
+    soundGiftImageMap = allImageMap;
     let cat = null;
     try {
       const r = await fetch("/api/gifts?all=1");
@@ -3695,14 +3697,14 @@ async function loadGiftCatalog() {
         status: g.status || "active",
         icon_local: g.icon_local || "",
       }));
-      giftImageMap = { ...(mapData.map || {}) };
+      giftImageMap = { ...allImageMap };
       for (const g of giftCatalogList) if (g.icon_local) {
         giftImageMap[g.name] = g.icon_local;
         if (g.id) giftImageMap[String(g.id)] = g.icon_local;
       }
     } else {
       giftTagList = tagsData.gifts || [];
-      giftImageMap = mapData.map || {};
+      giftImageMap = allImageMap;
     }
   } catch (e) {
     addLog("[GiftConfig] [!] Falha ao carregar catálogo de gifts");

@@ -727,7 +727,7 @@
   </div>
 </div>
 
-<script src="/ui/gift-image.js?v=20261210-v3"></script>
+<script src="/ui/gift-image.js?v=20261210-v4"></script>
 <script>
 const q = new URLSearchParams(location.search);
 const token = q.get("tk") || localStorage.getItem("token");
@@ -1091,7 +1091,7 @@ function renderGiftInfo() {
   if (!hasStarted || (!gc.size && !gc.letter && !gc.ticket)) { el.innerHTML = ""; return; }
   function giftImg(name) {
     const imageUrl = window.TikPlayGiftImages?.url(name, giftImageMap);
-    if (imageUrl) return `<img class="gift-img" src="${esc(imageUrl)}" alt="${esc(name)}" onerror="window.TikPlayGiftImages?.fallback(this,this.alt)|| (this.style.display='none')">`;
+    if (imageUrl) return `<img class="gift-img" src="${esc(imageUrl)}" alt="${esc(name)}" onerror="this.style.display='none'">`;
     return `<span>🎁 ${esc(name)}</span>`;
   }
   const sizeBy = state.size_by ? `<span class="by">@${esc(state.size_by)}</span>` : "";

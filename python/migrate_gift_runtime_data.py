@@ -4,9 +4,11 @@ Execute primeiro sem --apply para conferir a prévia. As fontes podem ser diret�
 do checkout (node/public/gift-images), backup e diretório runtime já existente.
 """
 import argparse
+import importlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,6 +23,29 @@ def load_json(path, default):
         return default
     with path.open("r", encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def load_node_runtime_paths():
+    """Use the same dotenv values and path resolution as node/server.js."""
+    node_dir = Path(__file__).resolve().parent.parent / "node"
+    script = r'''require("dotenv").config();
+const path = require("path");
+const nodeDir = __dirname;
+const dataDir = path.resolve(process.env.TIKPLAY_DATA_DIR || path.join(nodeDir, "data"));
+process.stdout.write(JSON.stringify({
+  DB_PATH: path.resolve(process.env.DB_PATH || path.join(nodeDir, "data.db")),
+  TIKPLAY_DATA_DIR: dataDir,
+  TIKPLAY_GIFT_IMAGES_DIR: path.resolve(process.env.TIKPLAY_GIFT_IMAGES_DIR || path.join(dataDir, "gift-images")),
+}));'''
+    result = subprocess.run(
+        ["node", "-e", script], cwd=str(node_dir), check=True,
+        capture_output=True, text=True,
+    )
+    runtime_paths = json.loads(result.stdout)
+    # Match the running Node process, including relative paths resolved from node/.
+    os.environ.update({key: str(value) for key, value in runtime_paths.items()})
+    importlib.reload(catalog)
+    return runtime_paths
 
 
 def safe_filename(value):
@@ -193,6 +218,9 @@ def main():
     parser.add_argument("--apply", action="store_true", help="Aplica a consolidação; sem esta opção só mostra a prévia")
     args = parser.parse_args()
     try:
+        runtime_paths = load_node_runtime_paths()
+        print(f"Configuração Node carregada de node/.env; DB: {runtime_paths['DB_PATH']}")
+        print(f"Diretório de ícones ativo do Node: {runtime_paths['TIKPLAY_GIFT_IMAGES_DIR']}")
         migrate(args.legacy_dir, apply=args.apply)
     except Exception as error:
         print(f"Migração interrompida ({type(error).__name__}); fontes mantidas intactas.", file=sys.stderr)
