@@ -1,5 +1,6 @@
 (() => {
   const params = new URLSearchParams(location.search);
+  const publicKey = params.get('key') || '';
   const token = params.get('tk') || localStorage.getItem('token');
   const demo = params.get('demo') === '1';
   const position = document.querySelector('[data-gift-position]');
@@ -105,6 +106,11 @@
   }
 
   async function refreshRanking(roomId = state.roomId) {
+    if (publicKey) {
+      try { const snapshot = await fetch(`/api/public-overlays/gifts-v3/snapshot?key=${encodeURIComponent(publicKey)}`, { cache: 'no-store' }); if (!snapshot.ok) return; const data = await snapshot.json(); state.roomId = String(data.room_id || ''); applyLayout(data.layout || {}); render(data.ranking || []); }
+      catch {}
+      return;
+    }
     if (!roomId || !token) { render([]); return; }
     const count = demo ? 4 : state.count;
     const query = new URLSearchParams({ room_id: roomId, type: 'gift', limit: String(count) });
@@ -126,8 +132,9 @@
   }
 
   async function loadLayout() {
-    if (demo || !token) return;
+    if (demo || (!token && !publicKey)) return;
     try {
+      if (publicKey) { const response = await fetch(`/api/public-overlays/gifts-v3/snapshot?key=${encodeURIComponent(publicKey)}`, { cache: 'no-store' }); if (response.ok) { const data = await response.json(); applyLayout(data.layout || {}); } return; }
       const data = await api('/api/gift-ranking/layout');
       if (!data.success || !data.configured) return;
       const previousCount = state.count;
@@ -137,6 +144,7 @@
   }
 
   async function loadSnapshot() {
+    if (publicKey) { await refreshRanking(); return; }
     if (!token) return;
     try {
       const snapshot = await api('/api/game-state');
@@ -147,9 +155,10 @@
   }
 
   function connect() {
-    if (!token || state.closing) return;
+    if ((!token && !publicKey) || state.closing) return;
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${protocol}://${location.host}/browser?token=${encodeURIComponent(token)}`);
+    const wsPath = publicKey ? `/overlay-browser?overlay=gifts-v3&key=${encodeURIComponent(publicKey)}` : `/browser?token=${encodeURIComponent(token)}`;
+    const socket = new WebSocket(`${protocol}://${location.host}${wsPath}`);
     state.socket = socket;
     socket.onopen = loadSnapshot;
     socket.onmessage = event => {
@@ -202,7 +211,7 @@
     applyLayout({ count: 4 });
   } else {
     applyLayout();
-    if (!token) renderMessage('LINK INVÁLIDO · GERE O LINK NO PAINEL');
+    if (!token && !publicKey) renderMessage('LINK INVÁLIDO · GERE O LINK NO PAINEL');
     else { loadLayout().finally(() => loadSnapshot().finally(connect)); setInterval(() => refreshRanking().catch(() => {}), 10000); }
   }
 })();

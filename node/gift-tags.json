@@ -52,6 +52,10 @@
     "diamond_count": 1
   },
   {
+    "name": "Happy Twinkle",
+    "diamond_count": 1
+  },
+  {
     "name": "Heart",
     "diamond_count": 1
   },
@@ -61,6 +65,10 @@
   },
   {
     "name": "Ice Cream Cone",
+    "diamond_count": 1
+  },
+  {
+    "name": "LIVE FEST 26",
     "diamond_count": 1
   },
   {
@@ -89,10 +97,6 @@
   },
   {
     "name": "Mantap",
-    "diamond_count": 1
-  },
-  {
-    "name": "Match Star",
     "diamond_count": 1
   },
   {
@@ -220,6 +224,10 @@
     "diamond_count": 5
   },
   {
+    "name": "Pumpkin Pie",
+    "diamond_count": 5
+  },
+  {
     "name": "Spinning Soccer",
     "diamond_count": 5
   },
@@ -257,6 +265,10 @@
   },
   {
     "name": "Courage potion",
+    "diamond_count": 10
+  },
+  {
+    "name": "Curious Twinkle",
     "diamond_count": 10
   },
   {
@@ -416,6 +428,10 @@
     "diamond_count": 70
   },
   {
+    "name": "Beach Crab",
+    "diamond_count": 99
+  },
+  {
     "name": "Bloom Melody",
     "diamond_count": 99
   },
@@ -453,6 +469,10 @@
   },
   {
     "name": "Cursed Kick",
+    "diamond_count": 99
+  },
+  {
+    "name": "FEST Explorer",
     "diamond_count": 99
   },
   {
@@ -549,6 +569,10 @@
   },
   {
     "name": "Gate to Treasure",
+    "diamond_count": 100
+  },
+  {
+    "name": "Hall of Stars",
     "diamond_count": 100
   },
   {
@@ -716,6 +740,10 @@
     "diamond_count": 199
   },
   {
+    "name": "Disco Capybara",
+    "diamond_count": 199
+  },
+  {
     "name": "Fan Cat",
     "diamond_count": 199
   },
@@ -756,7 +784,15 @@
     "diamond_count": 199
   },
   {
+    "name": "Keyboard Tune",
+    "diamond_count": 199
+  },
+  {
     "name": "Love You",
+    "diamond_count": 199
+  },
+  {
+    "name": "Magic Bubble",
     "diamond_count": 199
   },
   {
@@ -900,6 +936,14 @@
     "diamond_count": 249
   },
   {
+    "name": "Rainy Pup",
+    "diamond_count": 249
+  },
+  {
+    "name": "Robot Crown",
+    "diamond_count": 249
+  },
+  {
     "name": "Singing Frog",
     "diamond_count": 249
   },
@@ -973,6 +1017,10 @@
   },
   {
     "name": "Dreamy Penguin",
+    "diamond_count": 299
+  },
+  {
+    "name": "FEST Energy",
     "diamond_count": 299
   },
   {
@@ -1124,6 +1172,10 @@
     "diamond_count": 349
   },
   {
+    "name": "Cyber Fist Bump",
+    "diamond_count": 349
+  },
+  {
     "name": "Djembe Master",
     "diamond_count": 349
   },
@@ -1137,6 +1189,10 @@
   },
   {
     "name": "Juicy Cap",
+    "diamond_count": 349
+  },
+  {
+    "name": "Lucky Squirrel",
     "diamond_count": 349
   },
   {
@@ -1336,6 +1392,10 @@
     "diamond_count": 399
   },
   {
+    "name": "Starry Wish",
+    "diamond_count": 399
+  },
+  {
     "name": "Tiger Lift",
     "diamond_count": 399
   },
@@ -1360,6 +1420,10 @@
     "diamond_count": 400
   },
   {
+    "name": "Cornucopia",
+    "diamond_count": 400
+  },
+  {
     "name": "Crystal Dreams",
     "diamond_count": 400
   },
@@ -1381,6 +1445,10 @@
   },
   {
     "name": "Mic Champ",
+    "diamond_count": 400
+  },
+  {
+    "name": "Moon Serenade",
     "diamond_count": 400
   },
   {
@@ -1556,6 +1624,10 @@
     "diamond_count": 499
   },
   {
+    "name": "Cowboy Groove",
+    "diamond_count": 499
+  },
+  {
     "name": "Eye on the Ball",
     "diamond_count": 499
   },
@@ -1581,6 +1653,10 @@
   },
   {
     "name": "Autumn Leaves",
+    "diamond_count": 500
+  },
+  {
+    "name": "Azure Armor",
     "diamond_count": 500
   },
   {
@@ -1733,6 +1809,10 @@
   },
   {
     "name": "Starry Fluff",
+    "diamond_count": 500
+  },
+  {
+    "name": "Twinkle Says Hi!",
     "diamond_count": 500
   },
   {
@@ -1920,6 +2000,10 @@
     "diamond_count": 1000
   },
   {
+    "name": "Gorgeous Galaxy",
+    "diamond_count": 1000
+  },
+  {
     "name": "Iron Rod",
     "diamond_count": 1000
   },
@@ -1929,10 +2013,6 @@
   },
   {
     "name": "Magic Potion",
-    "diamond_count": 1000
-  },
-  {
-    "name": "Match Drum",
     "diamond_count": 1000
   },
   {
@@ -2088,6 +2168,14 @@
     "diamond_count": 1599
   },
   {
+    "name": "FEST Dancer",
+    "diamond_count": 1599
+  },
+  {
+    "name": "FEST Musician",
+    "diamond_count": 1599
+  },
+  {
     "name": "Penlight",
     "diamond_count": 1599
   },
@@ -2128,6 +2216,10 @@
     "diamond_count": 1999
   },
   {
+    "name": "Rose Busker",
+    "diamond_count": 1999
+  },
+  {
     "name": "Star of Red Carpet",
     "diamond_count": 1999
   },
@@ -2141,6 +2233,10 @@
   },
   {
     "name": "Sky Drift",
+    "diamond_count": 2000
+  },
+  {
+    "name": "Stage Dive",
     "diamond_count": 2000
   },
   {
@@ -2224,6 +2320,10 @@
     "diamond_count": 2999
   },
   {
+    "name": "FEST Showtime!",
+    "diamond_count": 2999
+  },
+  {
     "name": "Grand Prix Stage",
     "diamond_count": 2999
   },
@@ -2265,6 +2365,10 @@
   },
   {
     "name": "Meteor Shower",
+    "diamond_count": 3000
+  },
+  {
+    "name": "Potluck",
     "diamond_count": 3000
   },
   {
@@ -2360,10 +2464,6 @@
     "diamond_count": 4999
   },
   {
-    "name": "Knockout",
-    "diamond_count": 4999
-  },
-  {
     "name": "Sage’s Venture",
     "diamond_count": 4999
   },
@@ -2385,6 +2485,30 @@
   },
   {
     "name": "Community Power",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Adores",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Dazzles",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Picnics",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Serenades",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Survives",
+    "diamond_count": 5000
+  },
+  {
+    "name": "Creator Travels",
     "diamond_count": 5000
   },
   {
@@ -2548,6 +2672,10 @@
     "diamond_count": 9699
   },
   {
+    "name": "FEST World",
+    "diamond_count": 9999
+  },
+  {
     "name": "You Are Wanted!",
     "diamond_count": 9999
   },
@@ -2584,7 +2712,7 @@
     "diamond_count": 10999
   },
   {
-    "name": "Verified Glider",
+    "name": "Glider",
     "diamond_count": 10999
   },
   {
@@ -2640,6 +2768,10 @@
     "diamond_count": 14999
   },
   {
+    "name": "Trident of Life",
+    "diamond_count": 14999
+  },
+  {
     "name": "A Fun House",
     "diamond_count": 15000
   },
@@ -2668,6 +2800,10 @@
     "diamond_count": 15000
   },
   {
+    "name": "Gobble Grab",
+    "diamond_count": 15000
+  },
+  {
     "name": "Keeper of Atlantis",
     "diamond_count": 15000
   },
@@ -2689,10 +2825,6 @@
   },
   {
     "name": "Rosa Nebula",
-    "diamond_count": 15000
-  },
-  {
-    "name": "Ultimate Match",
     "diamond_count": 15000
   },
   {
@@ -2726,10 +2858,6 @@
   {
     "name": "Super Car",
     "diamond_count": 19000
-  },
-  {
-    "name": "Fantastic Fly Love",
-    "diamond_count": 19999
   },
   {
     "name": "Fly Love",
@@ -2784,6 +2912,10 @@
     "diamond_count": 25999
   },
   {
+    "name": "Mother's Call",
+    "diamond_count": 25999
+  },
+  {
     "name": "Phoenix",
     "diamond_count": 25999
   },
@@ -2805,6 +2937,10 @@
   },
   {
     "name": "Lion",
+    "diamond_count": 29999
+  },
+  {
+    "name": "Winter King",
     "diamond_count": 29999
   },
   {
@@ -2848,6 +2984,10 @@
     "diamond_count": 42999
   },
   {
+    "name": "Scion of the Sea",
+    "diamond_count": 42999
+  },
+  {
     "name": "The Fair King",
     "diamond_count": 42999
   },
@@ -2861,6 +3001,10 @@
   },
   {
     "name": "TikTok Universe",
+    "diamond_count": 44999
+  },
+  {
+    "name": "TikTok Wonderland",
     "diamond_count": 44999
   }
 ]

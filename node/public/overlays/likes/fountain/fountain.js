@@ -1,4 +1,5 @@
 const params = new URLSearchParams(location.search);
+const publicKey = params.get('key') || '';
 const rawToken = params.get('tk') || localStorage.getItem('token') || '';
 const token = String(rawToken).split('?')[0].split('&')[0];
 const root = document.querySelector('[data-fountain]');
@@ -29,11 +30,12 @@ function applyFountainConfig(config = {}) {
   root.dataset.animation = fountainConfig.animation;
 }
 async function loadFountainConfig() {
-  if (demo || !token) return;
+  if (demo) return;
   try {
-    const response = await fetch('/api/likes-overlay/layout?version=v3', {
-      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store'
-    });
+    const response = publicKey
+      ? await fetch(`/api/public-overlays/likes-fountain/snapshot?key=${encodeURIComponent(publicKey)}`, { cache: 'no-store' })
+      : token ? await fetch('/api/likes-overlay/layout?version=v3', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }) : null;
+    if (!response) return;
     if (!response.ok) return;
     const data = await response.json();
     if (data.success) applyFountainConfig(data.layout);
@@ -87,12 +89,13 @@ function burst(item, amount) {
   }
 }
 function connect(socketToken = rawToken, retriedWithCleanToken = false) {
-  if (!socketToken) { reportConnection('token-missing', 'OVERLAY_TOKEN_MISSING'); return; }
+  if (!publicKey && !socketToken) { reportConnection('token-missing', 'OVERLAY_TOKEN_MISSING'); return; }
   const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
   reportConnection('connecting');
   let socket;
   try {
-    socket = new WebSocket(`${protocol}://${location.host}/browser?token=${encodeURIComponent(socketToken)}`);
+    const wsPath = publicKey ? `/overlay-browser?overlay=likes-fountain&key=${encodeURIComponent(publicKey)}` : `/browser?token=${encodeURIComponent(socketToken)}`;
+    socket = new WebSocket(`${protocol}://${location.host}${wsPath}`);
   } catch {
     reportConnection('failed', 'OVERLAY_WS_START_FAILED');
     return;
@@ -111,6 +114,7 @@ function connect(socketToken = rawToken, retriedWithCleanToken = false) {
   socket.onclose = event => {
     if (closing) return;
     if (event.code === 1008) {
+      if (publicKey) { reportConnection('auth-failed', 'OVERLAY_WS_AUTH_FAILED'); return; }
       if (!retriedWithCleanToken && token && token !== socketToken) {
         reportConnection('retrying', 'OVERLAY_WS_AUTH_RETRY');
         window.setTimeout(() => connect(token, true), 0);

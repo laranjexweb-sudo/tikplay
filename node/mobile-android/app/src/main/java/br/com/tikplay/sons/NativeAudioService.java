@@ -375,7 +375,8 @@ public final class NativeAudioService extends Service {
             String action = message.optString("action", "");
             String url;
             synchronized (actions) { url = actions.getOrDefault(action, ""); }
-            if ("gifter_join".equals(action) && message.optInt("gifter_level", 0) < gifterMinLevel) return;
+            if ("gifter_join".equals(action)
+                    && Math.max(message.optInt("gifter_level", 0), message.optInt("fan_club_level", 0)) < gifterMinLevel) return;
             enqueueAudio(url, "sound", false, "Alerta TikPlay");
         } else if ("riddle_ready".equals(type) && message.has("audio_url")) {
             enqueueAudio(message.optString("audio_url", ""), "tts", true, "Narração TikPlay");

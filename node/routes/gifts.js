@@ -15,6 +15,7 @@ module.exports = function registerGiftRoutes(app, ctx = {}) {
     readGiftImageMap,
     readTenantGiftConfig,
   } = ctx;
+  const soundLibrary = require("../lib/sound-library");
 
   const ACTION_ALERTS = Object.freeze({
     follow: "__action_follow__",
@@ -209,6 +210,34 @@ app.post("/api/gifts/sync", auth.requireAdmin, (req, res) => {
 
   app.get("/api/sound-alerts", auth.requireAuth, (req, res) => {
     res.json({ success: true, alerts: db.getSoundAlerts(req.user.id) });
+  });
+
+  app.get("/api/sound-library", auth.requireAuth, (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const catalog = db.listSoundLibraryAssets({ status: "published", search: req.query.search,
+      category: req.query.category, page: req.query.page, pageSize: req.query.page_size || 100 });
+    const sounds = catalog.items.map((asset) => ({ id: asset.id, name: asset.name, category: asset.category,
+      tags: asset.tags, duration_seconds: asset.duration_ms ? asset.duration_ms / 1000 : 0,
+      url: soundLibrary.audioUrl(asset) }));
+    res.json({ success: true, sounds, categories: catalog.categories, total: catalog.total,
+      page: catalog.page, page_size: catalog.page_size, pages: catalog.pages });
+  });
+
+  app.post("/api/sound-alerts/library", auth.requireAuth, (req, res) => {
+    const gift = String(req.body?.gift || "").trim();
+    const slot = req.body?.slot === "combo" ? "combo" : req.body?.slot === "normal" ? "normal" : "";
+    const asset = db.getSoundLibraryAsset(req.body?.asset_id);
+    if (!gift || gift.length > 120) return res.status(400).json({ success: false, error: "Presente inválido." });
+    if (!slot) return res.status(400).json({ success: false, error: "Tipo de áudio inválido." });
+    if (!asset || asset.status !== "published") return res.status(404).json({ success: false, error: "Som não encontrado na biblioteca." });
+    try {
+      const url = soundLibrary.audioUrl(asset);
+      db.saveSoundAlert(req.user.id, gift, slot, url);
+      notifySoundAlertsUpdated(req.user.id);
+      res.json({ success: true, gift, slot, asset_id: asset.id, url });
+    } catch {
+      res.status(500).json({ success: false, error: "Não foi possível salvar o som." });
+    }
   });
 
   app.delete("/api/sound-alerts", auth.requireAuth, (req, res) => {

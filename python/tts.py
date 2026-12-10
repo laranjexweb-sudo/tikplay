@@ -7,6 +7,7 @@ import hashlib
 import math
 import os
 import re
+import stat
 import threading
 import time
 import unicodedata
@@ -104,6 +105,9 @@ def prepare_chat_text(text: str, mode: str = "all", marker: str = "#", max_len: 
     elif mode == "exclude" and starts_with_marker:
         return ""
 
+    # Em mensagens do chat, fale o identificador marcado sem o caractere @.
+    # clean_text remove menções por inteiro nos demais fluxos de TTS.
+    raw = re.sub(r"(?<![\w@])@([\w]+(?:\.[\w]+)*)", r"\1", raw)
     return clean_text(raw, max_len=max_len)
 
 
@@ -113,6 +117,63 @@ def _cleanup(path):
             os.remove(path)
     except Exception:
         pass
+
+
+def touch_audio_cache(path: str) -> bool:
+    """Atualiza a idade dos áudios de chat quando um cache é reutilizado."""
+    if os.path.basename(os.path.dirname(os.fspath(path))) != "chat":
+        return True
+    try:
+        os.utime(path, None, follow_symlinks=False)
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        # Preserve a usable cached result if metadata cannot be touched; it will
+        # still expire from its current modification time.
+        return True
+
+
+def prune_chat_audio_cache(audio_root: str, max_age_seconds: int = 3600, now: float = None) -> dict:
+    """Remove somente MP3/WAV expirados em pastas isoladas de narração do chat."""
+    now = time.time() if now is None else float(now)
+    cutoff = now - max(0, int(max_age_seconds))
+    result = {"files_removed": 0, "bytes_removed": 0}
+    try:
+        tenants = os.scandir(audio_root)
+    except FileNotFoundError:
+        return result
+    except OSError:
+        raise
+    with tenants:
+        for tenant in tenants:
+            if not tenant.name.isdigit() or not tenant.is_dir(follow_symlinks=False):
+                continue
+            chat_dir = os.path.join(tenant.path, "chat")
+            try:
+                if not stat.S_ISDIR(os.stat(chat_dir, follow_symlinks=False).st_mode):
+                    continue
+                entries = os.scandir(chat_dir)
+            except FileNotFoundError:
+                continue
+            except OSError:
+                raise
+            with entries:
+                for entry in entries:
+                    if not entry.is_file(follow_symlinks=False) or not entry.name.lower().endswith((".mp3", ".wav")):
+                        continue
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        if info.st_mtime > cutoff:
+                            continue
+                        os.remove(entry.path)
+                    except FileNotFoundError:
+                        continue
+                    except OSError:
+                        raise
+                    result["files_removed"] += 1
+                    result["bytes_removed"] += info.st_size
+    return result
 
 
 def _prune_audio_cache(out_dir: str, max_files: int = MAX_AUDIO_CACHE_FILES_PER_TENANT) -> int:
@@ -165,8 +226,9 @@ def synthesize_edge(text: str, out_dir: str, voice_key: str, rate: float = 1.0):
     fname = f"edge_{_hash(text, f'{voice_key}|{round(float(rate), 3)}')}.mp3"
     out_path = os.path.join(out_dir, fname)
     if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
-        EDGE_LAST_ERROR = ""
-        return out_path
+        if touch_audio_cache(out_path):
+            EDGE_LAST_ERROR = ""
+            return out_path
     try:
         _last_err = None
         for attempt in range(4):

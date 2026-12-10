@@ -509,9 +509,7 @@ function renderSidebarGiftPrompt(slide, animate = false) {
   const line = document.querySelector("#rouletteStandardView .roulette-line");
 
   const isLetter = slide === "letter" && sidebarLetterGiftEligible();
-  const giftName = isLetter ? state.letterGift : state.activeGift;
-  const isBoss = !isLetter && state.isFinalBoss;
-  const filename = giftImageMap[giftName];
+  const isBoss = !isLetter && state.isFinalBoss && !state.finished;
   const animationToken = ++sidebarGiftPromptAnimationToken;
 
   if (line) {
@@ -519,23 +517,26 @@ function renderSidebarGiftPrompt(slide, animate = false) {
     if (animate) void line.offsetWidth;
   }
   if (img) {
-    img.src = filename ? `/gift-images/${filename}` : "";
-    img.style.display = filename ? "block" : "none";
+    img.removeAttribute("src");
+    img.style.display = "none";
   }
-  if (riddleIcon) riddleIcon.style.display = "none";
+  if (riddleIcon) {
+    riddleIcon.textContent = isBoss ? "⚔️" : isLetter ? "🔤" : "💡";
+    riddleIcon.style.display = "inline";
+  }
   if (iconBox) {
-    iconBox.style.display = filename ? "flex" : "none";
+    iconBox.style.display = "flex";
   }
 
   if (isBoss) {
     if (card) card.classList.add("boss-mode");
     if (titleEl) {
-      titleEl.textContent = "🔥 BOSS";
+      titleEl.textContent = "🔥 BOSS FINAL";
       titleEl.style.color = "#fbbf24";
       titleEl.style.textShadow = "0 0 10px rgba(251, 191, 36, 0.8)";
     }
     if (subEl) {
-      subEl.textContent = "Ganhar o jogo";
+      subEl.textContent = "Etapa decisiva da partida";
     }
     if (card) {
       card.style.borderColor = "#fbbf24";
@@ -549,7 +550,7 @@ function renderSidebarGiftPrompt(slide, animate = false) {
       titleEl.style.textShadow = "0 0 8px rgba(167, 139, 250, 0.6)";
     }
     if (subEl) {
-      subEl.textContent = isLetter ? "Envie para revelar a primeira letra" : "Meta para dica";
+      subEl.textContent = isLetter ? "Primeira letra ainda não revelada" : "Acompanhe o progresso da rodada";
     }
     if (card) {
       card.style.borderColor = "rgba(167, 139, 250, 0.4)";
@@ -960,15 +961,14 @@ function renderBoxes() {
   container.style.removeProperty("--secret-number-scale");
   container.style.removeProperty("--secret-box-font-size");
   if (wordAreaMode === "letter_gift_prompt" && letterPromptEligible()) {
-    renderGiftPromptCard(state.letterGift, "REVELE A PRIMEIRA LETRA");
+    renderGiftPromptCard("🔤", "Primeira letra ainda não revelada");
     return;
   }
   container.innerHTML = "";
-  // Tamanho oculto: presente de tamanho configurado mas ainda não revelado.
-  // Mostra o presente cadastrado com o texto, sem revelar o tamanho real.
+  // Tamanho oculto: informa que a palavra ainda não foi revelada por completo.
   const locked = state.sizeGift && !state.sizeRevealed && !state.finished;
   if (locked) {
-    renderGiftPromptCard(state.sizeGift, "REVELAR TAMANHO DA PALAVRA");
+    renderGiftPromptCard("🔒", "Tamanho da palavra ainda não revelado");
     return;
   }
   const n = state.secretLength;
@@ -1000,25 +1000,17 @@ function renderBoxes() {
   fitSecretLetterGrid(container);
 }
 
-function renderGiftPromptCard(gift, text) {
+function renderGiftPromptCard(icon, text) {
   const container = document.getElementById("secretBoxes");
   if (!container) return;
   container.innerHTML = "";
   const wrap = document.createElement("div");
   wrap.className = "size-lock";
-  const file = giftImageMap[gift];
-  if (file) {
-    const img = document.createElement("img");
-    img.className = "size-lock-img";
-    img.src = "/gift-images/" + file;
-    img.alt = "";
-    wrap.appendChild(img);
-  } else {
-    const emoji = document.createElement("span");
-    emoji.className = "size-lock-emoji";
-    emoji.textContent = "🎁";
-    wrap.appendChild(emoji);
-  }
+  const emoji = document.createElement("span");
+  emoji.className = "size-lock-emoji";
+  emoji.textContent = icon || "🔒";
+  emoji.setAttribute("aria-hidden", "true");
+  wrap.appendChild(emoji);
   const txt = document.createElement("span");
   txt.className = "size-lock-text";
   txt.textContent = text;

@@ -51,6 +51,11 @@ class ChatNarrationTextTests(unittest.TestCase):
     def test_cleaning_removes_emojis_and_preserves_portuguese_text(self):
         self.assertEqual(tts.prepare_chat_text("Olá 😄, coração!"), "Olá , coração!")
 
+    def test_chat_mentions_keep_the_name_and_remove_only_at_sign(self):
+        self.assertEqual(tts.prepare_chat_text("@iampeu chegou!"), "iampeu chegou!")
+        self.assertEqual(tts.prepare_chat_text("Oi @joao.silva, tudo bem?"), "Oi joao.silva, tudo bem?")
+        self.assertEqual(tts.prepare_chat_text("email teste@exemplo.com"), "email teste exemplo.com")
+
     def test_only_mode_removes_prefix_before_synthesis(self):
         self.assertEqual(tts.prepare_chat_text("!Olá 👋", mode="only", marker="!"), "Olá")
 

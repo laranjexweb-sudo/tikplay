@@ -4,7 +4,8 @@
 
 - Presentes: o daemon envia `gift_event` com nome, ID, repetição e sessão. O painel procura primeiro pelo nome conhecido e usa o ID do catálogo como fallback. Os áudios normais/combos e os áudios de ação ficam no armazenamento `tenant_gift_config.sound_alerts`, sempre isolados por tenant.
 - Ações: `on_follow`, `on_share` e `on_member` enviam `action_alert_event` ao painel autenticado. O cliente toca o áudio salvo para `follow`, `share` ou `gifter_join`.
-- A entrada de presenteador especial exige `gifter_level >= gifter_min_level`. O padrão é nível 30, configurável de 1 a 50. Sem nível informado pelo provider, o alerta de entrada não toca.
+- A entrada de presenteador especial toca quando `max(gifter_level, fan_club_level) >= gifter_min_level`. O padrão é nível 30, configurável de 1 a 50. Sem nenhum dos níveis informado pelo provider, o alerta de entrada não toca.
+- No TikTokLive v3, o daemon lê `USER_GRADE` e `FANS` de `badge_list[].scene_type` e `badge_list[].privilege_log_extra.level`, com fallback para os campos legados `pay_grade`, `gifter_level` e `member_level`.
 - Os providers TikTokLive e TikTools já possuem eventos de follow/share/entrada registrados. A qualidade do evento de entrada e do nível depende dos metadados entregues pela integração.
 - Os alertas tocam no painel do streamer enquanto ele está aberto e conectado. O navegador precisa ter sido desbloqueado por uma interação do usuário; erros de reprodução aparecem no status/console do painel.
 

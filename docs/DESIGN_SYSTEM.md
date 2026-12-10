@@ -1,3 +1,5 @@
+> 2026-11-22: Narração TTS do chat grava em cache separado por tenant, renova a expiração no cache hit e remove MP3/WAV após 1 hora de inatividade, com varredura a cada 10 minutos. Testes, charadas e Quiz continuam na pasta existente. Ver `docs/tts-chat-cache-expiration.md`.
+
 > 2026-11-22: Curtidas flutuantes (`fountain`) remove filtro por partícula, mantém `will-change`, limita animações a 48 partículas e movimenta com `translate3d`/opacidade. A prévia aberta pelo painel informa o estado do WebSocket e tenta uma vez com o JWT limpo após fechamento `1008`; o token fica antes de `room` no link. Sem alterar eventos ou autenticação do servidor. Ver `docs/likes-overlay-fountain.md`.
 
 > 2026-11-02: PWA Sons mobile declara `apple-touch-icon` 180×180 e metadados de Web Clip para o atalho de tela inicial no iOS.
@@ -322,9 +324,12 @@ futurista, sombras gigantes, visual Bootstrap/Material padrão, bordas finas, mi
 
 ### 2.1 Estrutura atual dos arquivos visuais
 
-Todo o front vive em `node/public/` (estáticos servidos pelo `server.js`). **Não há `<script src>`
-externo** — todo o JS é embutido. Fontes: `Inter` (Google Fonts) em alguns arquivos; Bootstrap
-vem de `/vendor/brite/bootstrap.min.css`.
+Todo o front vive em `node/public/` (estáticos servidos pelo `server.js`). Scripts clássicos
+externos versionados são permitidos para modularizar `control-panel.html`, por exemplo
+`/ui/panel-*.js?v=...`, preservando o escopo global compartilhado e os handlers inline. Eles
+não usam `type="module"`, bundler nem IIFE que feche esse escopo. O precedente é
+`/ui/admin-quiz-bank.js?v=...` em `admin.html`. Fontes: `Inter` (Google Fonts) em alguns arquivos;
+Bootstrap vem de `/vendor/brite/bootstrap.min.css`.
 
 | Arquivo | Bytes | `<style>` inline | `style=` inline | `<link>` | Observação |
 |---|---:|---:|---:|---:|---|

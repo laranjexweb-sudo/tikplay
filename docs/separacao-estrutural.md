@@ -1,7 +1,6 @@
 # Separação Estrutural — TikPlay
 
-> **Documento vivo.** Baseado no `tikplay-prompt-continuidade.md`. Evidências conferidas em
-> **2026-10-12** (linhas atuais). Distingue: ✅ concluído · ⬜ pendente · ❓ não verificado.
+> **Documento vivo.** As seções 1–15 preservam inventários e decisões históricos, com evidências iniciais de **2026-10-12**. O status atual das quatro frentes de modularização foi conferido em **2026-11-22** e está registrado na seção 16. Distingue: ✅ concluído · ⬜ pendente · ❓ não verificado.
 
 ---
 
@@ -152,3 +151,14 @@
 
 - O texto da charada continua na página pública/OBS. O evento `riddle_audio` é entregue somente aos clientes de log do painel; a página pública não recebe nem reproduz o MP3.
 - Narração automática e replay manual da charada acontecem no painel e obedecem `riddle_auto_narrate` para o modo automático. O replay usa a URL TTS já gerada, sem pedir nova geração OpenRouter.
+
+## 16. Modularização incremental — conclusão (2026-11-22)
+
+As quatro frentes de modularização incremental estão concluídas. Foram extraídos 29 módulos novos nos domínios abaixo; os arquivos raiz permanecem como pontos de composição/fachada. As entradas antigas das seções anteriores são snapshots históricos, não o inventário atual.
+
+- **Frente A — `node/server.js`:** rotas em `node/routes/{battle,caca,vpet,tres,overlays-layout,billing,duelo,palavra,live-connect,settings-tts}.js`. Permanecem também os módulos de rota já existentes `auth`, `gifts`, `support`, `monitor`, `admin-dashboard`, `admin-finance`, `admin-integrations`, `tts-credits`, `elevenlabs` e `contexto`.
+- **Frente B — `python/service.py`:** `python/openrouter_generators.py` e `python/session_{access,recovery,narration,timers,tap_meta,palavra_lifecycle,command_dispatch}.py`.
+- **Frente C — `node/db.js`:** `node/db/{overlays-layout,monitor,support,logs-interactions-levels,word-catalog-gifts,games-state}.js`. `node/db.js` mantém a conexão única, DDL/migrações de boot e fachada pública.
+- **Frente D — `node/public/control-panel.html`:** scripts clássicos versionados `node/public/ui/panel-{duelo,reports-overlays,games-batalha-caca-vpet-tres,support-quiz,voice-credits}.js`.
+
+As extrações preservam os contratos das fachadas, funções globais e fronteiras inline verificadas pelos testes aplicáveis. Para novas mudanças, aplicar a governança de `AGENTS.md`, a seção 16 de `REGRAS_DO_PROJETO.md`, o padrão de logs e o Design System.

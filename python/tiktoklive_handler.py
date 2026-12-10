@@ -46,7 +46,6 @@ class TikTokLiveHandler:
         self.client = None
         self._last_like_total = {}
         self._connected_at = None
-        self._diag_last = {}
         self._live_session_initialized = False
         self._live_ended = False
         self.on_live_start_cb = None
@@ -181,6 +180,29 @@ class TikTokLiveHandler:
                     continue
             return None
 
+        def badge_level(wanted_scene):
+            badges = getattr(user, "badge_list", None) or getattr(user, "badges", None) or []
+            scene_codes = {8: "USER_GRADE", 10: "FANS"}
+            for badge in badges:
+                scene = getattr(badge, "scene_type", None)
+                if scene is None:
+                    scene = getattr(badge, "badge_scene", None)
+                scene_name = getattr(scene, "name", None)
+                if not scene_name:
+                    scene_code = first_int(scene)
+                    scene_name = scene_codes.get(scene_code, str(scene or ""))
+                scene_name = str(scene_name).upper().replace("BADGE_SCENE_TYPE_", "")
+                if scene_name != wanted_scene:
+                    continue
+                extra = getattr(badge, "privilege_log_extra", None)
+                if extra is None:
+                    extra = getattr(badge, "log_extra", None)
+                level = first_level(getattr(extra, "level", None) if extra else None,
+                                    getattr(badge, "level", None))
+                if level:
+                    return level
+            return 0
+
         def fan_status(value):
             if value is None:
                 return None
@@ -213,6 +235,7 @@ class TikTokLiveHandler:
             deep(user, "fans_club_info", "fans_level"),
             getattr(user, "member_level", None),
             getattr(user, "member_rank", None),
+            badge_level("FANS"),
         )
         fan_name = (
             deep(user, "fans_club", "data", "club_name")
@@ -292,8 +315,10 @@ class TikTokLiveHandler:
             "is_following": direct_is_following,
             "is_subscriber": getattr(user, "is_subscriber", False) or getattr(user, "subscribed", False),
             "is_follower": is_follower,
-            # Níveis: presenteador (pay_grade) e membro/fã-clube (fans_club no v3).
-            "gifter_level": first_level(deep(user, "pay_grade", "level"), getattr(user, "gifter_level", None)),
+            # No TikTokLive v3, as badges vêm em badge_list/scene_type/privilege_log_extra.
+            # USER_GRADE é presenteador; FANS é o nível da comunidade.
+            "gifter_level": first_level(
+                deep(user, "pay_grade", "level"), getattr(user, "gifter_level", None), badge_level("USER_GRADE")),
             "gifter_grade": deep(user, "pay_grade", "grade_describe"),
             "fan_club_level": fan_level,
             "fan_club_name": fan_name,
@@ -307,30 +332,8 @@ class TikTokLiveHandler:
             "user_id": str(getattr(user, "id", None) or ""),
         }
 
-    def _diag_log(self, key, text, secs=10.0):
-        """Log de diagnóstico com throttle (temporário)."""
-        if str(os.environ.get("TIKTOK_LEVEL_DIAGNOSTICS", "")).lower() not in ("1", "true", "yes"):
-            return
-        now = time.time()
-        if now - self._diag_last.get(key, 0) < secs:
-            return
-        self._diag_last[key] = now
-        self.log(text)
-
-    def _meta_for(self, user, kind):
-        """_user_meta + diagnóstico throttled dos níveis observados."""
-        meta = self._user_meta(user)
-        try:
-            uid = str(getattr(user, "id", None) or self._display_name(user))
-            self._diag_log(
-                f"nivel_{kind}_{uid}",
-                f"[nivel] {kind} @{self._display_name(user)} gifter={meta.get('gifter_level')} "
-                f"fan={meta.get('fan_club_level')} club={meta.get('fan_club_name') or '-'}",
-                secs=20.0,
-            )
-        except Exception:
-            pass
-        return meta
+    def _meta_for(self, user, kind=None):
+        return self._user_meta(user)
 
     @staticmethod
     def _event_create_time(event) -> int:
@@ -423,7 +426,7 @@ class TikTokLiveHandler:
             nickname=self._nickname(user),
             avatar=self._avatar(user),
             text=str(getattr(event, "comment", "") or getattr(event, "content", "")),
-            user_meta=self._meta_for(user, "evt"),
+            user_meta=self._meta_for(user, "comment"),
             room_id=rid or self._room_id,
             event_id=mid,
         )
@@ -454,7 +457,7 @@ class TikTokLiveHandler:
             gift_id=gift_id,
             diamond_count=diamond_count,
             repeat_count=repeat_count,
-            user_meta=self._meta_for(user, "evt"),
+            user_meta=self._meta_for(user, "gift"),
             room_id=rid or self._room_id,
             event_id=mid,
         )
@@ -465,7 +468,7 @@ class TikTokLiveHandler:
             if user is not None:
                 rid, mid = self._event_ids(event)
                 await self.on_share_cb(user=self._display_name(user), nickname=self._nickname(user),
-                                       avatar=self._avatar(user), user_meta=self._user_meta(user),
+                                       avatar=self._avatar(user), user_meta=self._meta_for(user, "share"),
                                        room_id=rid or self._room_id, event_id=mid)
 
     async def _on_follow(self, event):
@@ -474,22 +477,15 @@ class TikTokLiveHandler:
             if user is not None:
                 rid, mid = self._event_ids(event)
                 await self.on_follow_cb(user=self._display_name(user), nickname=self._nickname(user),
-                                        avatar=self._avatar(user), user_meta=self._user_meta(user),
+                                        avatar=self._avatar(user), user_meta=self._meta_for(user, "follow"),
                                         room_id=rid or self._room_id, event_id=mid)
 
     async def _on_barrage(self, event: BarrageEvent):
         msg_type = int(getattr(event, "msg_type", 0) or 0)
         flp = getattr(event, "fans_level_param", None)
         ugp = getattr(event, "user_grade_param", None)
-        if msg_type in (4, 7, 8, 9, 10, 11, 13):  # subscribe/upgrades/entradas/galeria
-            self._diag_log(
-                f"barrage_{msg_type}",
-                f"[nivel][barrage] type={msg_type} "
-                f"fans_grade={getattr(flp, 'current_grade', None) if flp else None} "
-                f"gifter_grade={getattr(ugp, 'current_grade', None) if ugp else None}",
-                secs=10.0,
-            )
-        if not self.on_level_up_cb or self._is_backlog(event):
+        is_backlog = self._is_backlog(event)
+        if not self.on_level_up_cb or is_backlog:
             return
         axis = None
         param = None
@@ -552,7 +548,7 @@ class TikTokLiveHandler:
             nickname=self._nickname(user),
             avatar=self._avatar(user),
             like_count=like_count,
-            user_meta=self._meta_for(user, "evt"),
+            user_meta=self._meta_for(user, "like"),
             room_id=rid or self._room_id,
             event_id=mid,
         )
@@ -565,7 +561,7 @@ class TikTokLiveHandler:
         await self.on_join_cb(
             user=self._display_name(user),
             nickname=self._nickname(user),
-            user_meta=self._meta_for(user, "evt"),
+            user_meta=self._meta_for(user, "join"),
             room_id=rid or self._room_id,
             event_id=mid,
         )

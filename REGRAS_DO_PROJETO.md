@@ -289,3 +289,11 @@ no **mesmo daemon `service.py`** (comandos `public_*`, sem `tenant_id`; resposta
 - Plano de eventos, limites de logs e arquivos ficam em `docs/arena-dos-aneis.md`.
 
 > 2026-11-16: Adicionada integração StarsG para síntese TTS realtime por WebSocket (Altair Mini e Vega Flash), com configuração/teste de chave no Super Admin, catálogo de vozes, prévia, narração do chat e registro de custos do fornecedor. Modelos começam desativados e com tarifa inicial de 120 TikCoins/150 caracteres (×0,8), editável no Super Admin; a validação de vozes/sotaque e disponibilidade real depende de uma chave StarsG ativa. Ver `docs/starsg-tts.md`.
+
+## 16. Governança Arquitetural e Regra Anti-Monólito (Modular-First)
+
+Os arquivos raiz `node/server.js`, `node/db.js`, `python/service.py`, `node/public/control-panel.html` e `node/public/admin.html` são pontos de composição, fachada e compatibilidade; novas features não devem ser implementadas diretamente neles. Rotas HTTP ficam em `node/routes/<dominio>.js`, serviços Node em `node/lib/<dominio>.js`, persistência em `node/db/<dominio>.js` com `db` injetado, motores em módulos Python dedicados e a orquestração da sessão em `python/session_*.py`. O JavaScript do Painel/Admin deve nascer em scripts clássicos externos versionados e o CSS em `node/public/ui/`, preservando o escopo global e os contratos de UI existentes.
+
+`node/db.js` continua sendo o único owner da conexão SQLite/WAL, DDL, migrações de boot e fachada pública. `node/server.js` compõe rotas e serviços; `python/service.py` compõe o ciclo de sessão sem absorver regras de domínio; HTMLs do painel mantêm apenas bootstrap e integrações inline necessárias.
+
+A governança completa, os limites de tamanho e o checklist de conclusão estão em `AGENTS.md`. O inventário e o status das quatro frentes estão em `docs/separacao-estrutural.md`. Seguem obrigatórios `docs/PADRAO_DE_LOGS.md`, `docs/DESIGN_SYSTEM.md` e as demais regras deste documento.

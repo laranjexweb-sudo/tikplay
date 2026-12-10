@@ -77,7 +77,8 @@ def synthesize(tenant_id, text, out_dir, rate=1.0, emotion=None, credit_charger=
             digest = hashlib.sha256(f"{speech_text}|{voice}|{model}|{speed}".encode()).hexdigest()
             output = Path(out_dir) / f"eleven_{digest}.mp3"
             if output.is_file() and output.stat().st_size:
-                return str(output), "CACHE_HIT"
+                if tts.touch_audio_cache(output):
+                    return str(output), "CACHE_HIT"
             if credit_charger:
                 _, charge_code = credit_charger()
                 if charge_code not in ("CHARGED", "ADMIN_EXEMPT"):

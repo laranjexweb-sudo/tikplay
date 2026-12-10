@@ -111,7 +111,6 @@ Aplicar o mesmo princípio a dica, charada, fechamento, replay, ranking, present
 - A categoria `chat` preserva o comentário real para o streamer, truncado a 130 caracteres e limitado por throttle de 1 segundo, com retenção geral de 7 dias/teto por tenant. Não copiar comentário para outras categorias ou `diagnostic`; manter mascaramento de credenciais também em Chat.
 - Preservar os limites atuais de persistência (`7` dias e teto por tenant conforme `db.js`) até aprovação explícita de uma política diferente. Throttle e retenção não substituem mascaramento.
 - Não emitir um evento por curtida, frame, tick ou comentário irrelevante. Usar transições, contagens agregadas e resumo periódico; suprimir repetição e incluir `suppressed_count` quando for útil.
-- Diagnóstico opcional de níveis TikTok agrupa observações por tenant em janelas de 10 segundos; não emitir um log por espectador/atualização.
 - Diagnóstico temporário do filtro de seguidor para `iampeu`: `access.follower_probe` (`diagnostic`/`debug`, `FOLLOW_STATUS_PROBE`) registra apenas mudanças de assinatura dos campos por sala e origem (`comment`, `like`, `gift`), sem texto do comentário, conteúdo do presente ou ID numérico. Remover a instrumentação após identificar a propriedade confiável.
 
 ## 5. Metodologia para apurar erros

@@ -23,7 +23,7 @@ h1 { letter-spacing: 0; font-size: 54px; }
 #tab-sons .slot-actions .slot-state { flex-basis: 100%; }
 #tab-sons .btn-danger { color: #ff8496; background: rgba(255,77,109,.08); border-color: rgba(255,77,109,.28); }
 #tab-sons .btn-success { color: #082016; background: linear-gradient(135deg,#45efad,#24c98b); border-color: transparent; }
-#tab-sons .add-alert > div:last-child { display: flex; align-items: flex-end; }
+#tab-sons .add-alert > div:last-child { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 #tab-sons .add-alert .field { margin: 0; }
 #tab-sons .add-alert .btn-success { height: var(--tp-control-height); min-height: var(--tp-control-height); }
 #tab-sons #soundGiftInput { height: var(--tp-control-height); min-height: var(--tp-control-height); }

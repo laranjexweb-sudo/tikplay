@@ -1,6 +1,7 @@
 const crown = '<svg viewBox="0 0 48 36" aria-hidden="true"><path d="M5 8 15 18 24 3 33 18 43 8 39 31H9Z"/></svg>';
 const heart = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29 3 16C-5 7 7-3 16 6c9-9 21 1 13 10Z"/></svg>';
 const params=new URLSearchParams(location.search);
+const publicKey=params.get('key');
 const token=params.get('tk') || localStorage.getItem('token');
 let count=5;
 const root=document.querySelector('[data-ranking]');
@@ -24,7 +25,9 @@ function applyOverlayLayout(layout){
  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';
 }
 async function loadOverlayLayout(){
- if(params.get('demo')==='1'||!token)return;
+ if(params.get('demo')==='1')return;
+ if(publicKey){try{const response=await fetch('/api/public-overlays/likes-v2/snapshot?key='+encodeURIComponent(publicKey),{cache:'no-store'});if(response.ok){const data=await response.json();if(data.success)applyOverlayLayout(data.layout);}return;}catch{return;}}
+ if(!token)return;
  try{const response=await fetch('/api/likes-overlay/layout?version='+version,{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!response.ok)return;const data=await response.json();if(data.success)applyOverlayLayout(data.layout);}catch{}
 }
 function render(ranking) {
@@ -62,8 +65,8 @@ function render(ranking) {
 }
 window.addEventListener('message',event=>{if(event.origin!==location.origin||event.data?.type!=='likes-overlay-preview-config')return;applyOverlayLayout(event.data.layout);});
 let snapshotRevision=0,closing=false;
-async function snapshot(){const revision=snapshotRevision;try{const res=await fetch('/api/game-state',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(res.ok){const data=await res.json();if(revision===snapshotRevision)render(data.likes_ranking_all || data.likes_ranking);}}catch{}}
-function connect(){if(!token){root.textContent='LINK INVÁLIDO · GERE O LINK NO PAINEL';return;}const ws=new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/browser?token='+encodeURIComponent(token));ws.onopen=snapshot;ws.onmessage=e=>{try{const msg=JSON.parse(e.data);if(msg.type==='likes_overlay_layout'&&msg.version===version){applyOverlayLayout(msg.layout);return;}if(msg.type==='likes_ranking'){snapshotRevision++;render(msg.ranking_all || msg.likes_ranking_all || msg.ranking);}}catch{}};ws.onclose=e=>{if(e.code===1008){root.textContent='LINK EXPIRADO · GERE OUTRO NO PAINEL';return;}if(!closing)setTimeout(connect,3000);};window.addEventListener('pagehide',()=>{closing=true;ws.close();},{once:true});}
+async function snapshot(){const revision=snapshotRevision;try{const res=publicKey?await fetch('/api/public-overlays/likes-v2/snapshot?key='+encodeURIComponent(publicKey),{cache:'no-store'}):await fetch('/api/game-state',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(res.ok){const data=await res.json();if(revision===snapshotRevision)render(publicKey?(data.ranking_all||data.ranking):(data.likes_ranking_all || data.likes_ranking));}}catch{}}
+function connect(){if(!publicKey&&!token){root.textContent='LINK INVÁLIDO · GERE O LINK NO PAINEL';return;}const wsUrl=publicKey?'/overlay-browser?overlay=likes-v2&key='+encodeURIComponent(publicKey):'/browser?token='+encodeURIComponent(token);const ws=new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+wsUrl);ws.onopen=snapshot;ws.onmessage=e=>{try{const msg=JSON.parse(e.data);if(msg.type==='likes_overlay_layout'&&msg.version===version){applyOverlayLayout(msg.layout);return;}if(msg.type==='likes_ranking'){snapshotRevision++;render(msg.ranking_all || msg.likes_ranking_all || msg.ranking);}}catch{}};ws.onclose=e=>{if(e.code===1008){root.textContent='LINK INVÁLIDO · GERE UM LINK NOVO NO PAINEL';return;}if(!closing)setTimeout(connect,3000);};window.addEventListener('pagehide',()=>{closing=true;ws.close();},{once:true});}
 if(params.get('demo')==='1') {
  document.body.classList.add('demo-preview');
  count=4;

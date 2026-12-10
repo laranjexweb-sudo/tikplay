@@ -1,0 +1,52 @@
+.tp-sound-library-dialog {
+  flex-direction: column;
+  width: min(1040px, calc(100vw - 32px));
+  height: auto;
+  max-height: min(88vh, 900px);
+  padding: 0;
+  color: var(--text, #f5f8fc);
+  background: #0b1421;
+  border: 1px solid rgba(38, 216, 255, .2);
+  border-radius: 18px;
+  box-shadow: 0 26px 90px #000b;
+}
+.tp-sound-library-dialog:not([open]) { display: none; }
+.tp-sound-library-dialog[open] { display: flex; }
+.tp-sound-library-dialog::backdrop { background: rgba(1, 5, 12, .78); backdrop-filter: blur(5px); }
+.tp-sound-library-head { display: flex; justify-content: space-between; gap: 18px; padding: 20px 22px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.tp-sound-library-head h2 { margin: 2px 0 4px; font-size: 21px; }
+.tp-sound-library-head p { margin: 0; color: #9aaabd; font-size: 12px; }
+.tp-sound-library-eyebrow { color: #26d8ff; font-size: 9px; font-weight: 900; letter-spacing: .16em; }
+.tp-sound-library-close { width: 34px; height: 34px; border: 1px solid #ffffff20; border-radius: 10px; color: #e8eef6; background: #ffffff08; font-size: 23px; }
+.tp-sound-library-tools { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 14px 22px 0; }
+.tp-sound-library-tools input { min-height: 46px; }
+.tp-sound-library-category-wrap { padding: 13px 22px 0; }
+.tp-sound-library-filter-label { display: block; margin-bottom: 8px; color: #8fa2b8; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.tp-sound-library-categories { display: flex; flex-wrap: nowrap; gap: 7px; overflow-x: auto; padding: 0 0 5px; scrollbar-width: thin; }
+.tp-sound-library-category { display: inline-flex; align-items: center; gap: 8px; min-height: 33px; padding: 0 10px; border: 1px solid rgba(255,255,255,.11); border-radius: 999px; background: #ffffff06; color: #a8b6c8; font-size: 10px; font-weight: 750; }
+.tp-sound-library-category[aria-pressed="true"] { border-color: rgba(38,216,255,.55); background: rgba(38,216,255,.12); color: #c9f7ff; }
+.tp-sound-library-category-count { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border-radius: 999px; background: #ffffff10; color: #91a3b8; font-size: 9px; }
+.tp-sound-library-category[aria-pressed="true"] .tp-sound-library-category-count { background: rgba(38,216,255,.2); color: #c9f7ff; }
+.tp-sound-library-message { min-height: 18px; margin: 9px 22px 6px; color: #8fa2b8; font-size: 11px; }
+.tp-sound-library-grid { display: grid; flex: 1 1 auto; align-content: start; gap: 7px; min-height: 0; max-height: min(56vh, 620px); overflow: auto; padding: 0 22px 8px; overscroll-behavior: contain; }
+.tp-sound-library-item { display: grid; grid-template-columns:minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 11px 13px; border: 1px solid rgba(255,255,255,.09); border-radius: 13px; background: #ffffff04; }
+.tp-sound-library-item strong,.tp-sound-library-item span { display: block; }
+.tp-sound-library-item strong { margin-bottom: 4px; font-size: 13px; }
+.tp-sound-library-item span { color: #93a5ba; font-size: 10px; }
+.tp-sound-library-actions { display: flex; flex: 0 0 auto; gap: 7px; }
+.tp-sound-library-actions .btn { min-height: 36px; white-space: nowrap; }
+.tp-sound-library-more { flex: 0 0 auto; align-self: center; margin: 7px 0 15px; }
+.tp-sound-library-dialog button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 620px) {
+  .tp-sound-library-dialog { width: calc(100vw - 20px); max-height: 94dvh; }
+  .tp-sound-library-tools { padding-inline: 15px; }
+  .tp-sound-library-category-wrap { padding-inline: 15px; }
+  .tp-sound-library-categories { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; }
+  .tp-sound-library-category { flex: 0 0 auto; }
+  .tp-sound-library-head { padding-inline: 15px; }
+  .tp-sound-library-message { margin-inline: 15px; }
+  .tp-sound-library-grid { padding-inline: 15px; }
+  .tp-sound-library-item { grid-template-columns:minmax(0,1fr); gap:9px; }
+  .tp-sound-library-actions { width: 100%; }
+  .tp-sound-library-actions button { flex: 1; }
+}

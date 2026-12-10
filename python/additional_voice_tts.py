@@ -160,9 +160,10 @@ def synthesize(tenant_id, text, out_dir, rate=1.0, emotion=None):
                 if not cartesia_tts.configured():
                     return None, "NOT_CONFIGURED"
                 digest = hashlib.sha256(f"{text}|{model_id}|{voice}|{rate}|{emotion}".encode("utf-8")).hexdigest()
-                output = Path(out_dir) / f"voice_{digest}.wav"
+                output = Path(out_dir) / f"cartesia_voice_{digest}.wav"
                 if output.is_file() and output.stat().st_size:
-                    return str(output), "CACHE_HIT"
+                    if tts.touch_audio_cache(output):
+                        return str(output), "CACHE_HIT"
                 _, charge_code = tts_credits.charge(tenant_id, model_id, len(text))
                 if charge_code not in ("CHARGED", "ADMIN_EXEMPT"):
                     return None, charge_code
@@ -193,7 +194,8 @@ def synthesize(tenant_id, text, out_dir, rate=1.0, emotion=None):
                 digest = hashlib.sha256(f"{text}|{model_id}|{voice}|{emotion}".encode("utf-8")).hexdigest()
                 output = Path(out_dir) / f"voice_{digest}.wav"
                 if output.is_file() and output.stat().st_size:
-                    return str(output), "CACHE_HIT"
+                    if tts.touch_audio_cache(output):
+                        return str(output), "CACHE_HIT"
                 _, charge_code = tts_credits.charge(tenant_id, model_id, len(text))
                 if charge_code not in ("CHARGED", "ADMIN_EXEMPT"):
                     return None, charge_code
@@ -239,7 +241,8 @@ def synthesize(tenant_id, text, out_dir, rate=1.0, emotion=None):
             for suffix in (".mp3", ".wav"):
                 existing = output_base.with_suffix(suffix)
                 if existing.is_file() and existing.stat().st_size:
-                    return str(existing), "CACHE_HIT"
+                    if tts.touch_audio_cache(existing):
+                        return str(existing), "CACHE_HIT"
             selection = _selection(conn, tenant_id)
             if not selection or selection.get("model_id", "elevenlabs/eleven-v4-turbo") != model_id or not _model_enabled(conn, model_id) or not _voice_enabled(conn, model_id, voice):
                 return None, "ACCESS_CHANGED"

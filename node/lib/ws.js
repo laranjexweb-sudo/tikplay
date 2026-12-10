@@ -3,6 +3,7 @@
 const { DEFAULT_SETTINGS, getActiveGameRecovery, getLiveLikesState } = require("../db");
 const liveLikesState = require("./live-likes-state");
 const metrics = require("./metrics");
+const { broadcastOverlayEvent } = require("./public-overlays");
 
 const tenants = new Map();
 
@@ -68,6 +69,7 @@ function getTenant(id) {
       id,
       gameState,
       browserClients: [],
+      overlayClients: new Map(),
       logClients: [],
       currentStatus: null,
       currentWord: "",
@@ -89,6 +91,7 @@ function getTenant(id) {
       vpetState: null,
       tresState: null,
     };
+    tenant.browserClients._tenant = tenant;
     if (savedLikes) liveLikesState.restoreState(tenant, savedLikes);
     gameState.likes_ranking = liveLikesState.ranking(tenant, 5);
     gameState.likes_ranking_all = liveLikesState.ranking(tenant, 10);
@@ -111,6 +114,7 @@ function broadcastToClients(clients, msg) {
   }
   // Contador de eventos/min do Monitor de Servidor (entregas por cliente).
   try { if (delivered > 0) metrics.recordWsEvent(delivered); } catch {}
+  try { if (clients && clients._tenant) broadcastOverlayEvent(clients._tenant, msg); } catch {}
 }
 
 // Métricas leves por conexão do overlay. Guardamos apenas o tipo do evento,

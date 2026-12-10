@@ -27,6 +27,7 @@
   const trackProgress = $('trackProgress');
   const tierNodes = Array.from(document.querySelectorAll('.tier-node'));
   const params = new URLSearchParams(location.search);
+  const publicKey = params.get('key') || '';
   const previewMode = params.get('preview') === '1';
   const defaultLayout = { x: 50, y: 50, scale: 1 };
   let currentLayout = { ...defaultLayout };
@@ -82,12 +83,12 @@
 
   async function loadLayout() {
     const token = params.get('tk');
-    if (!token || previewMode) return;
+    if (previewMode) return;
     try {
-      const response = await fetch('/api/presenter-level/layout', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store'
-      });
+      const response = publicKey
+        ? await fetch(`/api/public-overlays/presenter-level/snapshot?key=${encodeURIComponent(publicKey)}`, { cache: 'no-store' })
+        : token ? await fetch('/api/presenter-level/layout', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }) : null;
+      if (!response) return;
       if (!response.ok) return;
       const data = await response.json();
       if (data.success) applyLayout(data.layout);
@@ -296,9 +297,10 @@
 
   function connect() {
     const token = params.get('tk');
-    if (!token || closing) return;
+    if ((!token && !publicKey) || closing) return;
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-    socket = new WebSocket(`${protocol}://${location.host}/browser?token=${encodeURIComponent(token)}`);
+    const wsPath = publicKey ? `/overlay-browser?overlay=presenter-level&key=${encodeURIComponent(publicKey)}` : `/browser?token=${encodeURIComponent(token)}`;
+    socket = new WebSocket(`${protocol}://${location.host}${wsPath}`);
     socket.onmessage = event => {
       try { handleMessage(JSON.parse(event.data)); } catch {}
     };

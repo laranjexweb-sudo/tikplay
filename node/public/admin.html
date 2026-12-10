@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="/ui/tikplay-support.css?v=20261014-v1">
 <link rel="stylesheet" href="/ui/tikplay-admin-monitor.css?v=20261015-v11">
 <link rel="stylesheet" href="/ui/tikplay-admin-quiz-bank.css?v=20261017-v2">
+<link rel="stylesheet" href="/ui/tikplay-admin-sound-library.css?v=20261126-v1">
 <link rel="stylesheet" href="/ui/tikplay-admin-finance.css?v=20261113-v1">
 
 </head>
@@ -45,6 +46,8 @@
     <a href="#adminCredits"><span aria-hidden="true">◈</span>Pacotes e TikCoins</a>
     <a href="#adminFinance"><span aria-hidden="true">▤</span>Gestão financeira</a>
     <a href="#adminQuizBank"><span aria-hidden="true">▤</span>Banco de Perguntas</a>
+    <span class="tp-admin-caption">SONS</span>
+    <a href="#adminSoundLibrary"><span aria-hidden="true">♫</span>Biblioteca de Sons</a>
     <a href="#adminOperations"><span aria-hidden="true">⌁</span>Operação local</a>
     <span class="tp-admin-caption">INFRAESTRUTURA</span>
     <a href="#adminMonitor"><span aria-hidden="true">⌁</span>Monitor de Servidor</a>
@@ -384,6 +387,7 @@
 </section>
 
 <section class="tp-admin-section tp-admin-quiz-bank" id="adminQuizBank" hidden aria-labelledby="adminQuizBankTitle"><div id="adminQuizBankApp"></div></section>
+<section class="tp-admin-section" id="adminSoundLibrary" hidden aria-labelledby="adminSoundLibraryTitle"><div id="adminSoundLibraryApp"></div></section>
 
 <section class="tp-admin-section tp-admin-operations" id="adminOperations" aria-label="Operação local">
   <div class="tp-admin-operation-block" id="wordCatalogAdmin">
@@ -3026,5 +3030,6 @@ loadWordUsage();
 })();
 </script>
 <script src="/ui/admin-quiz-bank.js?v=20261017-v2"></script>
+<script src="/ui/admin-sound-library.js?v=20261126-v1"></script>
 </body>
 </html>

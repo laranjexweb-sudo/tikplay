@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Mapa mental da arquitetura · TikPlay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #111c2e;
+      --line: #33445f;
+      --text: #edf4ff;
+      --muted: #a8bad3;
+      --blue: #65a9ff;
+      --mint: #3ce0b0;
+      --violet: #b99aff;
+      --amber: #ffc66e;
+      --pink: #ff91ba;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 0%, #192b48 0, var(--bg) 55%);
+      color: var(--text);
+      font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+    }
+    main { width: min(1320px, 100%); margin: auto; padding: 36px 24px 56px; }
+    header { max-width: 760px; margin: 0 auto 30px; text-align: center; }
+    header p { margin: 8px 0 0; color: var(--muted); }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: -.04em; }
+    h2, h3, p { margin-top: 0; }
+    .map {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(210px, .8fr) minmax(240px, 1fr) minmax(220px, .9fr);
+      grid-template-rows: auto auto auto;
+      gap: 22px;
+      align-items: stretch;
+      position: relative;
+    }
+    .map::before {
+      content: "";
+      position: absolute;
+      left: 9%; right: 9%; top: 50%; height: 1px;
+      background: linear-gradient(90deg, var(--blue), var(--mint), var(--violet), var(--amber));
+      opacity: .45;
+      z-index: 0;
+    }
+    .card, .core { position: relative; z-index: 1; }
+    .core {
+      grid-column: 2 / 4;
+      grid-row: 2;
+      align-self: center;
+      justify-self: center;
+      width: min(100%, 440px);
+      padding: 24px 28px;
+      border: 1px solid #5d7ca5;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #203756, #17263c);
+      box-shadow: 0 16px 60px #0008, 0 0 32px #65a9ff20;
+      text-align: center;
+    }
+    .core .eyebrow { color: var(--blue); }
+    .core h2 { margin: 4px 0 8px; font-size: 1.8rem; }
+    .core p { margin: 0; color: var(--muted); }
+    .card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+      box-shadow: 0 12px 35px #0003;
+    }
+    .card h3 { margin: 0 0 10px; display: flex; gap: 9px; align-items: center; font-size: 1.12rem; }
+    .card p { margin: 0 0 12px; color: var(--muted); font-size: .94rem; }
+    .card ul { margin: 0; padding-left: 19px; color: #d5e1f2; font-size: .9rem; }
+    .card li + li { margin-top: 5px; }
+    .dot { width: 11px; height: 11px; display: inline-block; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent); }
+    .node { --accent: var(--blue); grid-column: 1; grid-row: 1; }
+    .panel { --accent: var(--mint); grid-column: 1; grid-row: 3; }
+    .python { --accent: var(--violet); grid-column: 4; grid-row: 1; }
+    .db { --accent: var(--amber); grid-column: 4; grid-row: 3; }
+    .integrations { --accent: var(--pink); grid-column: 2 / 4; grid-row: 3; align-self: end; }
+    .edge-label {
+      position: absolute;
+      z-index: 2;
+      padding: 4px 9px;
+      border: 1px solid #31435e;
+      border-radius: 99px;
+      background: #101a2b;
+      color: #cfdbeb;
+      font-size: .75rem;
+      white-space: nowrap;
+    }
+    .edge-api { left: 12%; top: 46%; }
+    .edge-engine { right: 12%; top: 46%; }
+    .edge-db { right: 5%; bottom: 26%; }
+    .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 20px; margin-top: 28px; color: var(--muted); font-size: .86rem; }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .step { padding: 14px 16px; border-radius: 14px; background: #101a2b; border: 1px solid #263750; color: var(--muted); font-size: .88rem; }
+    .step strong { display: block; color: var(--text); margin-bottom: 3px; }
+    footer { margin-top: 24px; color: #8295af; text-align: center; font-size: .8rem; }
+    @media (max-width: 850px) {
+      main { padding: 26px 16px 40px; }
+      .map { grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+      .map::before, .edge-label { display: none; }
+      .core { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+      .node { grid-column: 1; grid-row: 2; }
+      .python { grid-column: 2; grid-row: 2; }
+      .panel { grid-column: 1; grid-row: 3; }
+      .db { grid-column: 2; grid-row: 3; }
+      .integrations { grid-column: 1 / -1; grid-row: 4; }
+      .flow { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .map { grid-template-columns: 1fr; }
+      .core, .node, .python, .panel, .db, .integrations { grid-column: 1; grid-row: auto; }
+      .flow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Como o TikPlay se organiza</h1>
+      <p>Mapa mental do núcleo: cada área tem uma responsabilidade e conversa com as outras por interfaces definidas.</p>
+    </header>
+
+    <section class="map" aria-label="Mapa mental da arquitetura do TikPlay">
+      <article class="card node">
+        <h3><i class="dot"></i>Servidor Node</h3>
+        <p>Entrada das APIs e coordenação dos serviços.</p>
+        <ul>
+          <li><code>node/server.js</code>: inicializa e compõe</li>
+          <li><code>node/routes/</code>: endpoints por domínio</li>
+          <li><code>node/lib/</code>: serviços compartilhados</li>
+          <li>WebSocket e daemon Python</li>
+        </ul>
+      </article>
+
+      <article class="card python">
+        <h3><i class="dot"></i>Sessão e jogos Python</h3>
+        <p>Processa eventos da live e executa as regras dos jogos.</p>
+        <ul>
+          <li><code>python/service.py</code>: compõe a sessão</li>
+          <li><code>python/session_*.py</code>: narração, timers, recovery e comandos</li>
+          <li>Motores: Palavra, Batalha, Caça, Duelo, V-Pet e 3 Pontinhos</li>
+        </ul>
+      </article>
+
+      <article class="core">
+        <span class="eyebrow">NÚCLEO DO PRODUTO</span>
+        <h2>TikPlay</h2>
+        <p>Interação de lives, jogos, narração de chat e ferramentas para streamers.</p>
+      </article>
+
+      <span class="edge-label edge-api">HTTP / WebSocket</span>
+      <span class="edge-label edge-engine">comandos e eventos</span>
+      <span class="edge-label edge-db">consultas e gravações</span>
+
+      <article class="card panel">
+        <h3><i class="dot"></i>Painel e OBS</h3>
+        <p>Interface usada pelo streamer e fontes de sobreposição.</p>
+        <ul>
+          <li><code>node/public/</code>: páginas e overlays</li>
+          <li><code>node/public/ui/</code>: scripts do painel por domínio</li>
+          <li>Chama APIs e recebe atualizações ao vivo</li>
+        </ul>
+      </article>
+
+      <article class="card integrations">
+        <h3><i class="dot"></i>Integrações de voz e geração</h3>
+        <p>Conectores isolados usados pela narração e pelos recursos de IA.</p>
+        <ul>
+          <li><code>python/cartesia_tts.py</code>, <code>elevenlabs_tts.py</code> e provedores adicionais</li>
+          <li><code>python/openrouter_generators.py</code>: geração de charadas e dicas</li>
+          <li><code>python/tts.py</code>: limpeza e preparação do texto</li>
+        </ul>
+      </article>
+
+      <article class="card db">
+        <h3><i class="dot"></i>Persistência SQLite</h3>
+        <p>Dados e configurações duráveis da plataforma.</p>
+        <ul>
+          <li><code>node/db.js</code>: conexão, DDL, migrações e fachada</li>
+          <li><code>node/db/</code>: queries por domínio</li>
+          <li>Rotas e serviços acessam dados pela fachada</li>
+        </ul>
+      </article>
+    </section>
+
+    <div class="legend" aria-label="Legenda">
+      <span><i style="--c:var(--mint)"></i>interface</span>
+      <span><i style="--c:var(--blue)"></i>servidor e APIs</span>
+      <span><i style="--c:var(--violet)"></i>sessão e jogos</span>
+      <span><i style="--c:var(--amber)"></i>dados</span>
+      <span><i style="--c:var(--pink)"></i>provedores externos</span>
+    </div>
+
+    <section class="flow" aria-label="Fluxo principal de uma interação">
+      <div class="step"><strong>1 · A pessoa interage</strong>Comentário, curtida, presente ou entrada na live.</div>
+      <div class="step"><strong>2 · Node encaminha</strong>Rotas e WebSocket coordenam o painel e o daemon.</div>
+      <div class="step"><strong>3 · Python processa</strong>A sessão aplica regras do jogo e pode gerar narração.</div>
+      <div class="step"><strong>4 · Estado é atualizado</strong>SQLite persiste os dados; painel e overlays recebem o resultado.</div>
+    </section>
+    <footer>Mapa baseado na estrutura documentada em <code>docs/separacao-estrutural.md</code>.</footer>
+  </main>
+</body>
+</html>
