@@ -275,6 +275,7 @@ function openSupAc(k) {
     const imageUrl = giftImageUrl(g);
     return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
   }).join("");
+  bindGiftImageFallbacks(ac);
   ac.style.display = "block";
   ac.querySelectorAll(".ac-item").forEach((el) => {
     el.addEventListener("mousedown", (e) => {
@@ -422,6 +423,7 @@ function bindGiftAutocomplete(input, ac) {
       const imageUrl = giftImageUrl(g);
       return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
     }).join("");
+    bindGiftImageFallbacks(ac);
     ac.style.display = "block";
     ac.querySelectorAll(".ac-item").forEach((it) => {
       it.addEventListener("mousedown", (e) => { e.preventDefault(); setValue(it.getAttribute("data-val")); });
@@ -624,6 +626,7 @@ function openDueloAc(i) {
     const imageUrl = giftImageUrl(g);
     return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
   }).join("");
+  bindGiftImageFallbacks(ac);
   ac.style.display = "block";
   ac.querySelectorAll(".ac-item").forEach((el) => {
     el.addEventListener("mousedown", (e) => {

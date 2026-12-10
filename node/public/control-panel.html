@@ -1629,7 +1629,7 @@
   <footer class="tts-credit-trust"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span>Pagamento processado pelo Mercado Pago</span></footer>
 </dialog>
 
-<script src="/ui/gift-image.js?v=20261210-v1"></script>
+<script src="/ui/gift-image.js?v=20261210-v3"></script>
 <script>
 const token = localStorage.getItem("token");
 window.addEventListener('message', event => {
@@ -2211,7 +2211,7 @@ function renderSoundGiftPicker() {
   soundGiftMatches.forEach((gift, i) => {
     const item = document.createElement("div"); item.className = "ac-item"; item.setAttribute("role", "option"); item.id = "soundGiftOption_" + i; item.setAttribute("aria-selected", "false");
     const imageUrl = giftImageUrl(gift);
-    if (imageUrl) { const img = document.createElement("img"); img.src = imageUrl; img.alt = ""; img.onerror = () => img.remove(); item.appendChild(img); }
+    if (imageUrl) { const img = document.createElement("img"); img.src = imageUrl; img.alt = ""; img.onerror = () => { if (!window.TikPlayGiftImages?.fallback(img, gift)) img.remove(); }; item.appendChild(img); }
     const label = document.createElement("span"); label.className = "ac-name"; label.textContent = getGiftLabel(gift.name); item.appendChild(label);
     const diamonds = document.createElement("span"); diamonds.className = "ac-diam"; diamonds.textContent = (gift.diamond_count || 0) + " 💎"; item.appendChild(diamonds);
     if (String(gift.status || "active") === "unavailable") { item.style.opacity = "0.55"; const badge = document.createElement("span"); badge.className = "ac-badge"; badge.textContent = "indisponível"; item.appendChild(badge); }
@@ -2251,9 +2251,13 @@ function renderSoundAlerts() {
     const entry = soundAlerts[gift] || { normal: "", combo: "" };
     const catalogGift = giftByName(gift) || {};
     const imageUrl = giftImageUrl(catalogGift);
-    const image = imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" onerror="this.remove()">' : '<span aria-hidden="true">♪</span>';
+    const image = imageUrl ? '<img src="' + esc(imageUrl) + '" alt="">' : '<span aria-hidden="true">♪</span>';
     return '<article class="alert-row"><div class="alert-top"><div class="gift-name"><div class="gift-img">' + image + '</div><div><strong>' + esc(soundAlertLabel(gift)) + '</strong><span>Presente configurado</span></div></div><button class="btn btn-danger btn-small" type="button" onclick="removeGiftSound(' + idx + ')">Remover</button></div><div class="alert-slots"><div class="slot">' + soundSlotControls(idx,'normal',entry.normal) + '</div><div class="slot">' + soundSlotControls(idx,'combo',entry.combo) + '</div></div></article>';
   }).join('') : '<p class="panel-copy">Nenhum alerta configurado ainda.</p>';
+  container.querySelectorAll(".gift-img img").forEach((image, index) => {
+    const gift = giftByName(gifts[index]);
+    image.onerror = () => { if (!window.TikPlayGiftImages?.fallback(image, gift)) image.remove(); };
+  });
   bindSoundGiftPicker();
 }
 
@@ -3117,6 +3121,15 @@ function giftImageUrl(gift) {
   return window.TikPlayGiftImages?.url(gift, giftImageMap, soundGiftImageMap) || "";
 }
 
+function bindGiftImageFallbacks(root) {
+  root?.querySelectorAll(".ac-item img").forEach((image) => {
+    const gift = giftByName(image.closest(".ac-item")?.dataset.val || "");
+    image.onerror = () => {
+      if (!window.TikPlayGiftImages?.fallback(image, gift)) image.remove();
+    };
+  });
+}
+
 function giftByName(name) {
   const key = String(name || "").toLowerCase().trim();
   return giftTagList.find((t) => {
@@ -3270,7 +3283,7 @@ function createGiftPicker(opts) {
         const img = document.createElement("img");
         img.src = imageUrl;
         img.alt = "";
-        img.onerror = () => img.remove();
+        img.onerror = () => { if (!window.TikPlayGiftImages?.fallback(img, g)) img.remove(); };
         item.appendChild(img);
       }
       const nameEl = document.createElement("span");
@@ -4866,7 +4879,7 @@ function setupThemedSelects() {
 }
 setupThemedSelects();
 </script>
-<script src="/ui/panel-duelo.js?v=20261210-v1"></script>
+<script src="/ui/panel-duelo.js?v=20261210-v2"></script>
 <script src="/ui/panel-reports-overlays.js?v=20261127-v1"></script>
 <script src="/ui/panel-games-batalha-caca-vpet-tres.js?v=20261122-v1"></script>
 <script src="/ui/panel-support-quiz.js?v=20261122-v1"></script>

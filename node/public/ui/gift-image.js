@@ -28,8 +28,21 @@
         if (resolved) return resolved;
       }
     }
+    const numericId = keys.find((key) => /^\d+$/.test(String(key || "")));
+    if (numericId) return cleanPath(String(numericId) + ".webp");
     return "";
   }
 
-  global.TikPlayGiftImages = Object.freeze({ url });
+  function fallback(image, gift) {
+    if (!image || image.dataset.giftIdFallbackTried === "true") return false;
+    const id = gift && typeof gift === "object" ? (gift.id || gift.gift_id) : gift;
+    if (!/^\d+$/.test(String(id || ""))) return false;
+    const candidate = cleanPath(String(id) + ".webp");
+    if (!candidate || image.src === new URL(candidate, global.location.href).href) return false;
+    image.dataset.giftIdFallbackTried = "true";
+    image.src = candidate;
+    return true;
+  }
+
+  global.TikPlayGiftImages = Object.freeze({ url, fallback });
 })(window);

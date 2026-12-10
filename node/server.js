@@ -1059,14 +1059,15 @@ function readGiftTags() {
 }
 
 function readGiftImageMap() {
+  let map = {};
   try {
-    if (db.getGifts({ onlyActive: false }).length) return db.getGiftImageMapDerived();
+    map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {};
   } catch {}
   try {
-    return JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8"));
-  } catch {
-    return {};
-  }
+    // O catálogo do SQLite prevalece; o mapa versionado mantém ícones de
+    // presentes legados que ainda não receberam icon_local na sincronização.
+    return { ...map, ...db.getGiftImageMapDerived() };
+  } catch { return map; }
 }
 
 function readTenantGiftConfig(tenantId) {
