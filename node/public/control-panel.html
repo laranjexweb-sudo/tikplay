@@ -1629,6 +1629,7 @@
   <footer class="tts-credit-trust"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span>Pagamento processado pelo Mercado Pago</span></footer>
 </dialog>
 
+<script src="/ui/gift-image.js?v=20261210-v1"></script>
 <script>
 const token = localStorage.getItem("token");
 window.addEventListener('message', event => {
@@ -2209,8 +2210,8 @@ function renderSoundGiftPicker() {
   if (!soundGiftMatches.length) { menu.style.display = "none"; input.setAttribute("aria-expanded", "false"); return; }
   soundGiftMatches.forEach((gift, i) => {
     const item = document.createElement("div"); item.className = "ac-item"; item.setAttribute("role", "option"); item.id = "soundGiftOption_" + i; item.setAttribute("aria-selected", "false");
-    const file = giftImageMap[gift.name];
-    if (file) { const img = document.createElement("img"); img.src = "/gift-images/" + file; img.alt = ""; item.appendChild(img); }
+    const imageUrl = giftImageUrl(gift);
+    if (imageUrl) { const img = document.createElement("img"); img.src = imageUrl; img.alt = ""; img.onerror = () => img.remove(); item.appendChild(img); }
     const label = document.createElement("span"); label.className = "ac-name"; label.textContent = getGiftLabel(gift.name); item.appendChild(label);
     const diamonds = document.createElement("span"); diamonds.className = "ac-diam"; diamonds.textContent = (gift.diamond_count || 0) + " 💎"; item.appendChild(diamonds);
     if (String(gift.status || "active") === "unavailable") { item.style.opacity = "0.55"; const badge = document.createElement("span"); badge.className = "ac-badge"; badge.textContent = "indisponível"; item.appendChild(badge); }
@@ -2249,8 +2250,8 @@ function renderSoundAlerts() {
   container.innerHTML = gifts.length ? gifts.map((gift, idx) => {
     const entry = soundAlerts[gift] || { normal: "", combo: "" };
     const catalogGift = giftByName(gift) || {};
-    const file = catalogGift.icon_local || giftImageMap[String(catalogGift.id || '')] || soundGiftImageMap[String(catalogGift.id || '')] || giftImageMap[gift] || soundGiftImageMap[gift] || soundGiftImageMap[catalogGift.name];
-    const image = file ? '<img src="/gift-images/' + esc(file) + '" alt="">' : '<span aria-hidden="true">♪</span>';
+    const imageUrl = giftImageUrl(catalogGift);
+    const image = imageUrl ? '<img src="' + esc(imageUrl) + '" alt="" onerror="this.remove()">' : '<span aria-hidden="true">♪</span>';
     return '<article class="alert-row"><div class="alert-top"><div class="gift-name"><div class="gift-img">' + image + '</div><div><strong>' + esc(soundAlertLabel(gift)) + '</strong><span>Presente configurado</span></div></div><button class="btn btn-danger btn-small" type="button" onclick="removeGiftSound(' + idx + ')">Remover</button></div><div class="alert-slots"><div class="slot">' + soundSlotControls(idx,'normal',entry.normal) + '</div><div class="slot">' + soundSlotControls(idx,'combo',entry.combo) + '</div></div></article>';
   }).join('') : '<p class="panel-copy">Nenhum alerta configurado ainda.</p>';
   bindSoundGiftPicker();
@@ -3112,6 +3113,10 @@ function getGiftLabel(name) {
   return name;
 }
 
+function giftImageUrl(gift) {
+  return window.TikPlayGiftImages?.url(gift, giftImageMap, soundGiftImageMap) || "";
+}
+
 function giftByName(name) {
   const key = String(name || "").toLowerCase().trim();
   return giftTagList.find((t) => {
@@ -3260,11 +3265,12 @@ function createGiftPicker(opts) {
     matches.forEach((g, i) => {
       const item = document.createElement("div");
       item.className = "ac-item" + (i === idx ? " active" : "");
-      const file = giftImageMap[g.name];
-      if (file) {
+      const imageUrl = giftImageUrl(g);
+      if (imageUrl) {
         const img = document.createElement("img");
-        img.src = "/gift-images/" + file;
+        img.src = imageUrl;
         img.alt = "";
+        img.onerror = () => img.remove();
         item.appendChild(img);
       }
       const nameEl = document.createElement("span");
@@ -3340,10 +3346,10 @@ function createGiftPicker(opts) {
       for (const g of cur) {
         const chip = document.createElement("span");
         chip.className = "chip";
-        const file = giftImageMap[g];
-        if (file) {
+        const imageUrl = giftImageUrl(giftByName(g) || g);
+        if (imageUrl) {
           const img = document.createElement("img");
-          img.src = "/gift-images/" + file;
+          img.src = imageUrl;
           img.alt = "";
           img.onerror = function () { this.style.display = "none"; };
           chip.appendChild(img);
@@ -3676,8 +3682,11 @@ async function loadGiftCatalog() {
         status: g.status || "active",
         icon_local: g.icon_local || "",
       }));
-      giftImageMap = {};
-      for (const g of giftCatalogList) if (g.icon_local) giftImageMap[g.name] = g.icon_local;
+      giftImageMap = { ...(mapData.map || {}) };
+      for (const g of giftCatalogList) if (g.icon_local) {
+        giftImageMap[g.name] = g.icon_local;
+        if (g.id) giftImageMap[String(g.id)] = g.icon_local;
+      }
     } else {
       giftTagList = tagsData.gifts || [];
       giftImageMap = mapData.map || {};
@@ -4278,11 +4287,11 @@ function renderWordCurrentGift(value) {
   const name = typeof value === 'string' ? value : String(value?.name || '');
   wordCurrentGiftName = name;
   const gift = giftByName(name) || {};
-  const file = gift.icon_local || giftImageMap[String(gift.id || '')] || soundGiftImageMap[String(gift.id || '')] || giftImageMap[name] || soundGiftImageMap[name];
+  const imageUrl = giftImageUrl(gift);
   const image = document.getElementById('wordCurrentGiftImage');
   document.getElementById('wordCurrentGiftName').textContent = name ? soundAlertLabel(name) : '—';
-  image.hidden = !name || !file;
-  if(name && file) { const url = '/gift-images/' + file; if(image.getAttribute('src') !== url) image.src = url; }
+  image.hidden = !name || !imageUrl;
+  if(name && imageUrl) { if(image.getAttribute('src') !== imageUrl) image.src = imageUrl; }
   else image.removeAttribute('src');
 }
 let wordRoundClock = null;
@@ -4857,7 +4866,7 @@ function setupThemedSelects() {
 }
 setupThemedSelects();
 </script>
-<script src="/ui/panel-duelo.js?v=20261122-v1"></script>
+<script src="/ui/panel-duelo.js?v=20261210-v1"></script>
 <script src="/ui/panel-reports-overlays.js?v=20261127-v1"></script>
 <script src="/ui/panel-games-batalha-caca-vpet-tres.js?v=20261122-v1"></script>
 <script src="/ui/panel-support-quiz.js?v=20261122-v1"></script>

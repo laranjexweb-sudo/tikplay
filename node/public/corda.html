@@ -261,6 +261,7 @@ canvas { display: block; width: 100%; height: 100%; }
   <div class="tp-actions tp-corda-demo" id="demoActions" hidden><button class="tp-btn" data-demo="flavio">AZUL +25</button><button class="tp-btn" data-demo="lula">VERMELHO +25</button><button class="tp-btn" data-demo-team="flavio">ENTRAR AZUL</button><button class="tp-btn" data-demo-team="lula">ENTRAR VERMELHO</button><button class="tp-btn" data-demo-like="flavio">FORÇA azul</button><button class="tp-btn" data-demo-like="lula">FORÇA vermelho</button><button class="tp-btn" id="demoReset">REINICIAR</button></div>
 </section>
 </main>
+<script src="/ui/gift-image.js?v=20261210-v1"></script>
 <script>
 'use strict';
 const params = new URLSearchParams(location.search);
@@ -381,8 +382,7 @@ function renderGifts() {
   const active=(config.gifts || []).filter(g=>g.enabled!==false);
   const entries=active.map(g=>{
     const item=catalog.find(item=>item.gift_id===String(g.gift_id) || item.name===g.gift_name || item.name_pt===g.gift_name);
-    const local=item?.icon_local || '';
-    const icon=local ? (local.startsWith('/')?local:'/gift-images/'+local) : (item?.icon_url || '');
+    const icon=window.TikPlayGiftImages?.url(item) || (item?.icon_url || '');
     return {...g,label:item?.name_pt || g.gift_name || 'Presente '+g.gift_id,icon,remote:item?.icon_url || ''};
   });
   const signature=JSON.stringify(entries);if(signature===giftDisplaySignature)return;giftDisplaySignature=signature;
@@ -544,7 +544,7 @@ function addGift(side, saved) {
     list.replaceChildren();options=[];active=-1;
     for(const gift of matches) {
       const option=document.createElement('button');option.type='button';option.className='tp-corda-picker-option';option.setAttribute('role','option');
-      const path=gift.icon_local?(gift.icon_local.startsWith('/')?gift.icon_local:'/gift-images/'+gift.icon_local):gift.icon_url;
+      const path=window.TikPlayGiftImages?.url(gift) || gift.icon_url;
       if(path) {const im=new Image();im.alt='';im.src=path;im.onerror=()=>im.remove();option.append(im);}
       const name=document.createElement('span');const original=gift.name_en || gift.name;const translated=gift.name_pt || original;name.textContent=translated.toLowerCase()!==original.toLowerCase()?translated+' ('+original+')':original;
       const coins=document.createElement('small');coins.textContent=(gift.diamond_count || 0)+' 💎';option.append(name,coins);option.onmousedown=e=>e.preventDefault();option.onclick=()=>choose(gift);list.append(option);options.push({option,gift});

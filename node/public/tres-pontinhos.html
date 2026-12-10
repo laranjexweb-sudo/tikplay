@@ -727,6 +727,7 @@
   </div>
 </div>
 
+<script src="/ui/gift-image.js?v=20261210-v1"></script>
 <script>
 const q = new URLSearchParams(location.search);
 const token = q.get("tk") || localStorage.getItem("token");
@@ -781,12 +782,12 @@ function showRevealPopup(kind, entry, extra) {
   const name = entry && (entry.nickname || entry.user) || "alguém";
   nm.textContent = "@" + name;
   const gc = state.gift_config || {};
-  const giftFile = giftImageMap[kind === "size" ? gc.size : gc.letter];
+  const giftImageUrl = window.TikPlayGiftImages?.url(kind === "size" ? gc.size : gc.letter, giftImageMap);
   const userAvatar = entry && entry.avatar;
   if (userAvatar) {
     av.src = userAvatar; av.style.visibility = ""; av.style.display = "";
-  } else if (giftFile) {
-    av.src = "/gift-images/" + esc(giftFile); av.style.visibility = ""; av.style.display = "";
+  } else if (giftImageUrl) {
+    av.src = giftImageUrl; av.style.visibility = ""; av.style.display = "";
   } else {
     av.style.visibility = "hidden"; av.style.display = "none";
   }
@@ -1089,8 +1090,8 @@ function renderGiftInfo() {
   giftSig = sig;
   if (!hasStarted || (!gc.size && !gc.letter && !gc.ticket)) { el.innerHTML = ""; return; }
   function giftImg(name) {
-    const file = giftImageMap[name];
-    if (file) return `<img class="gift-img" src="/gift-images/${esc(file)}" alt="${esc(name)}" onerror="this.style.display='none'">`;
+    const imageUrl = window.TikPlayGiftImages?.url(name, giftImageMap);
+    if (imageUrl) return `<img class="gift-img" src="${esc(imageUrl)}" alt="${esc(name)}" onerror="this.style.display='none'">`;
     return `<span>🎁 ${esc(name)}</span>`;
   }
   const sizeBy = state.size_by ? `<span class="by">@${esc(state.size_by)}</span>` : "";
@@ -1105,9 +1106,9 @@ function renderGiftInfo() {
 function flashGift(kind) {
   const gc = state.gift_config || {};
   const name = kind === "size" ? gc.size : gc.letter;
-  const file = name && giftImageMap[name];
-  if (!file) return;
-  const img = document.querySelector(`#giftInfo .gift-img[src="/gift-images/${esc(file)}"]`);
+  const imageUrl = name && window.TikPlayGiftImages?.url(name, giftImageMap);
+  if (!imageUrl) return;
+  const img = document.querySelector(`#giftInfo .gift-img[src="${imageUrl}"]`);
   if (img) {
     img.classList.add("gift-active");
     setTimeout(() => img.classList.remove("gift-active"), 1400);

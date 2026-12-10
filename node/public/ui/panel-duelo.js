@@ -272,8 +272,8 @@ function openSupAc(k) {
   const list = giftTagList.filter((g) => !q || g.name.toLowerCase().includes(q) || getGiftPtName(g.name).toLowerCase().includes(q)).slice(0, 20);
   if (!list.length) { ac.style.display = "none"; ac.innerHTML = ""; return; }
   ac.innerHTML = list.map((g) => {
-    const file = giftImageMap[g.name];
-    return `<div class="ac-item" data-val="${esc(g.name)}">${file ? `<img src="/gift-images/${esc(file)}" alt="">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
+    const imageUrl = giftImageUrl(g);
+    return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
   }).join("");
   ac.style.display = "block";
   ac.querySelectorAll(".ac-item").forEach((el) => {
@@ -419,8 +419,8 @@ function bindGiftAutocomplete(input, ac) {
     const list = giftTagList.filter((g) => !q || g.name.toLowerCase().includes(q) || getGiftPtName(g.name).toLowerCase().includes(q)).slice(0, 20);
     if (!list.length) { ac.style.display = "none"; ac.innerHTML = ""; return; }
     ac.innerHTML = list.map((g) => {
-      const file = giftImageMap[g.name];
-      return `<div class="ac-item" data-val="${esc(g.name)}">${file ? `<img src="/gift-images/${esc(file)}" alt="">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
+      const imageUrl = giftImageUrl(g);
+      return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
     }).join("");
     ac.style.display = "block";
     ac.querySelectorAll(".ac-item").forEach((it) => {
@@ -621,8 +621,8 @@ function openDueloAc(i) {
   }).slice(0, 20);
   if (!list.length) { ac.style.display = "none"; ac.innerHTML = ""; return; }
   ac.innerHTML = list.map((g) => {
-    const file = giftImageMap[g.name];
-    return `<div class="ac-item" data-val="${esc(g.name)}">${file ? `<img src="/gift-images/${esc(file)}" alt="">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
+    const imageUrl = giftImageUrl(g);
+    return `<div class="ac-item" data-val="${esc(g.name)}">${imageUrl ? `<img src="${esc(imageUrl)}" alt="" onerror="this.remove()">` : ""}<span class="ac-name">${esc(getGiftLabel(g.name))}</span><span class="ac-diam">${g.diamond_count} 💎</span></div>`;
   }).join("");
   ac.style.display = "block";
   ac.querySelectorAll(".ac-item").forEach((el) => {
