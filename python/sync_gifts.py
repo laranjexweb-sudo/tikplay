@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gifts_catalog as catalog  # noqa: E402
 
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "node", "public")
-IMAGES_DIR = os.path.join(PUBLIC_DIR, "gift-images")
+IMAGES_DIR = catalog.GIFT_IMAGES_DIR
 
 _EXT_BY_TYPE = {
     "image/png": ".png",
@@ -148,7 +148,7 @@ def _ext_from(url, content_type):
 
 
 def download_icons(rows, log=_log_default):
-    """Baixa ícones para node/public/gift-images/<id>.<ext> e preenche icon_local."""
+    """Baixa ícones em dados persistentes e preenche icon_local com o nome do arquivo."""
     try:
         import httpx
     except Exception as exc:

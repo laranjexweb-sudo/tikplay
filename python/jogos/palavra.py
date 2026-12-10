@@ -17,7 +17,7 @@ from datetime import datetime
 from similarity import nlp
 import db
 from service_common import strip_accents, GIFT_PT_MAP, get_rank_color
-from gifts_catalog import get_catalog
+from gifts_catalog import get_catalog, list_gift_tags
 
 
 _HEREDIR = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,6 @@ _PYROOT = os.path.dirname(_HEREDIR)  # python/
 
 
 DEFAULT_HISTORY_PATH = os.path.join(_PYROOT, "..", "node", "public", "history.json")
-DEFAULT_GIFT_TAGS_PATH = os.path.join(_PYROOT, "..", "node", "gift-tags.json")
 
 
 # Versão do método/modelo de similaridade: subir quando mudar o cálculo
@@ -214,11 +213,7 @@ class JogoContexto:
 
     @staticmethod
     def load_default_gift_tags():
-        try:
-            with open(DEFAULT_GIFT_TAGS_PATH, encoding="utf-8") as f:
-                return json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
-            return []
+        return list_gift_tags()
 
     def _load_word_pool(self):
         self.word_pool = db.get_word_catalog()

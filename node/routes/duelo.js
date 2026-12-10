@@ -1,4 +1,4 @@
-const registerDueloRoutes = function registerDueloRoutes(app, { db, path, fs, multer, PUBLIC_DIR, GIFT_IMAGE_MAP_PATH, GIFT_TAGS_PATH, auth, requireFeature, getTenant, daemonSend, liveOnline, broadcastToClients, readGiftTags }) {
+const registerDueloRoutes = function registerDueloRoutes(app, { db, path, fs, multer, PUBLIC_DIR, auth, requireFeature, getTenant, daemonSend, liveOnline, broadcastToClients, readGiftTags, readGiftImageMap }) {
 const dueloUpload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => {
@@ -62,17 +62,32 @@ function dueloInitialState(cfg) {
   };
 }
 
-function dueloGiftsPayload(gifts) {
+function giftAssets(ref, name) {
+  const id = String(ref || "").trim();
+  const label = String(name || "").trim();
+  let row = null;
+  try { row = (id && db.getGiftById(id)) || db.getGiftByName(label || id); } catch {}
   let map = {};
-  try { map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {}; } catch {}
-  let price = {};
-  try { (JSON.parse(fs.readFileSync(GIFT_TAGS_PATH, "utf-8")) || []).forEach((g) => { if (g && g.name) price[g.name] = g.diamond_count; }); } catch {}
-  return (Array.isArray(gifts) ? gifts : []).map((g) => {
-    const out = Object.assign({}, g);
-    out.image = (g && g.name && map[g.name]) ? `/gift-images/${map[g.name]}` : "";
-    out.diamond_count = (g && g.name && price[g.name] != null) ? price[g.name] : 0;
-    return out;
-  });
+  try { map = readGiftImageMap() || {}; } catch {}
+  let tags = [];
+  try { tags = readGiftTags() || []; } catch {}
+  const tag = tags.find((item) => String(item?.name || "").toLowerCase() === String(row?.name || label).toLowerCase());
+  const file = row?.icon_local || map[id] || map[label] || (row?.name && map[row.name]) || "";
+  const safeFile = path.basename(String(file).replace(/^\/?gift-images\//, ""));
+  return {
+    image: safeFile ? `/gift-images/${encodeURIComponent(safeFile)}` : "",
+    diamond_count: Number(row?.diamond_count ?? tag?.diamond_count) || 0,
+  };
+}
+
+function enrichGift(raw, priceField = null) {
+  const gift = raw || {};
+  const assets = giftAssets(gift.gift_id || gift.id, gift.gift_name || gift.name);
+  return { ...gift, image: assets.image, ...(priceField ? { [priceField]: assets.diamond_count } : {}) };
+}
+
+function dueloGiftsPayload(gifts) {
+  return (Array.isArray(gifts) ? gifts : []).map((gift) => enrichGift(gift, "diamond_count"));
 }
 
 function dueloClientSettings(userId, settings) {
@@ -81,58 +96,36 @@ function dueloClientSettings(userId, settings) {
     s.music = Object.assign({}, s.music, { base: `/duelo-audio/${userId}` });
   }
   if (s.supporters && typeof s.supporters === "object") {
-    let map = {};
-    try { map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {}; } catch {}
     const out = {};
     for (const k of Object.keys(s.supporters)) {
       const v = s.supporters[k];
       if (!v || typeof v !== "object") { out[k] = v; continue; }
-      out[k] = Object.assign({}, v, {
-        image: (v.gift_name && map[v.gift_name]) ? `/gift-images/${map[v.gift_name]}` : "",
-      });
+      out[k] = enrichGift(v);
     }
     s.supporters = out;
   }
   if (s.main_gifts && typeof s.main_gifts === "object") {
-    let map = {};
-    let tags = {};
-    try { map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {}; } catch {}
-    try { readGiftTags().forEach((g) => { if (g && g.name) tags[g.name] = Number(g.diamond_count) || 0; }); } catch {}
     const out = {};
     for (const side of Object.keys(s.main_gifts)) {
       const v = s.main_gifts[side];
-      out[side] = (v && typeof v === "object") ? Object.assign({}, v, {
-        image: (v.gift_name && map[v.gift_name]) ? `/gift-images/${map[v.gift_name]}` : "",
-        value: (v.gift_name && tags[v.gift_name]) ? tags[v.gift_name] : 0,
-      }) : v;
+      out[side] = (v && typeof v === "object") ? enrichGift(v, "value") : v;
     }
     s.main_gifts = out;
   }
   if (s.extra_gifts && typeof s.extra_gifts === "object") {
-    let map = {};
-    let tags = {};
-    try { map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {}; } catch {}
-    try { readGiftTags().forEach((g) => { if (g && g.name) tags[g.name] = Number(g.diamond_count) || 0; }); } catch {}
     const out = {};
     for (const side of Object.keys(s.extra_gifts)) {
       const arr = Array.isArray(s.extra_gifts[side]) ? s.extra_gifts[side] : [];
-      out[side] = arr.map((v) => (v && typeof v === "object") ? Object.assign({}, v, {
-        image: (v.gift_name && map[v.gift_name]) ? `/gift-images/${map[v.gift_name]}` : "",
-        value: (v.gift_name && tags[v.gift_name]) ? tags[v.gift_name] : 0,
-      }) : v);
+      out[side] = arr.map((v) => (v && typeof v === "object") ? enrichGift(v, "value") : v);
     }
     s.extra_gifts = out;
   }
   if (s.special_attacks && typeof s.special_attacks === "object") {
-    let map = {};
-    try { map = JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8")) || {}; } catch {}
     const saOut = {};
     for (const k of Object.keys(s.special_attacks)) {
       const v = s.special_attacks[k];
       if (!v || typeof v !== "object") { saOut[k] = v; continue; }
-      saOut[k] = Object.assign({}, v, {
-        image: (v.gift_name && map[v.gift_name]) ? `/gift-images/${map[v.gift_name]}` : "",
-      });
+      saOut[k] = enrichGift(v);
     }
     s.special_attacks = saOut;
   }

@@ -14,8 +14,15 @@ import unicodedata
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DB_PATH") or os.path.join(_HERE, "..", "node", "data.db")
-GIFT_TAGS_PATH = os.path.join(_HERE, "..", "node", "gift-tags.json")
-GIFT_IMAGE_MAP_PATH = os.path.join(_HERE, "..", "node", "public", "gift-image-map.json")
+_NODE_DIR = os.path.abspath(os.path.join(_HERE, "..", "node"))
+DATA_DIR = os.path.abspath(os.environ.get("TIKPLAY_DATA_DIR") or os.path.join(_NODE_DIR, "data"))
+GIFT_IMAGES_DIR = os.path.abspath(os.environ.get("TIKPLAY_GIFT_IMAGES_DIR") or os.path.join(DATA_DIR, "gift-images"))
+# Os JSONs versionados são somente uma semente imutável para instalações vazias.
+SEED_GIFT_TAGS_PATH = os.path.join(_NODE_DIR, "gift-tags.json")
+SEED_GIFT_IMAGE_MAP_PATH = os.path.join(_NODE_DIR, "public", "gift-image-map.json")
+# Saídas de compatibilidade ficam em dados persistentes e nunca alteram o checkout.
+GIFT_TAGS_PATH = os.path.join(DATA_DIR, "gift-tags.json")
+GIFT_IMAGE_MAP_PATH = os.path.join(DATA_DIR, "gift-image-map.json")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS gifts (
@@ -69,20 +76,22 @@ def now_ts():
 # ---------------- Seed a partir dos arquivos legados ----------------
 
 def seed_from_files(max_age_ok=True):
-    """Insere gifts do gift-tags.json (sem id) + icon_local do gift-image-map.json.
+    """Semeia o catálogo uma vez usando os JSONs versionados como defaults.
 
-    Idempotente: só insere nomes ainda ausentes. Não sobrescreve linhas já sincronizadas.
+    A semente nunca sobrescreve nem reintroduz presentes quando o catálogo já tem dados.
     """
-    if not os.path.exists(GIFT_TAGS_PATH):
-        return {"inserted": 0, "skipped": True, "reason": "gift-tags.json ausente"}
+    seed_tags_path = GIFT_TAGS_PATH if os.path.exists(GIFT_TAGS_PATH) else SEED_GIFT_TAGS_PATH
+    seed_image_map_path = GIFT_IMAGE_MAP_PATH if os.path.exists(GIFT_IMAGE_MAP_PATH) else SEED_GIFT_IMAGE_MAP_PATH
+    if not os.path.exists(seed_tags_path):
+        return {"inserted": 0, "skipped": True, "reason": "semente gift-tags.json ausente"}
     try:
-        with open(GIFT_TAGS_PATH, "r", encoding="utf-8") as fh:
+        with open(seed_tags_path, "r", encoding="utf-8") as fh:
             tags = json.load(fh)
     except Exception as exc:
-        return {"inserted": 0, "skipped": True, "reason": f"gift-tags.json inválido: {exc}"}
+        return {"inserted": 0, "skipped": True, "reason": f"semente gift-tags.json inválida: {type(exc).__name__}"}
     image_map = {}
     try:
-        with open(GIFT_IMAGE_MAP_PATH, "r", encoding="utf-8") as fh:
+        with open(seed_image_map_path, "r", encoding="utf-8") as fh:
             image_map = json.load(fh) or {}
     except Exception:
         image_map = {}
@@ -93,6 +102,8 @@ def seed_from_files(max_age_ok=True):
     conn = _conn()
     try:
         cur = conn.cursor()
+        if cur.execute("SELECT 1 FROM gifts LIMIT 1").fetchone():
+            return {"inserted": 0, "skipped": True, "reason": "catálogo já inicializado"}
         for g in tags if isinstance(tags, list) else []:
             name = str((g or {}).get("name") or "").strip()
             if not name:
@@ -110,6 +121,31 @@ def seed_from_files(max_age_ok=True):
     finally:
         conn.close()
     return {"inserted": inserted, "skipped": False}
+
+
+def list_gift_tags():
+    """Lista nomes e valores do SQLite, com fallback aos defaults só se estiver vazio."""
+    try:
+        ensure_schema()
+        conn = _conn()
+        try:
+            initialized = conn.execute("SELECT 1 FROM gifts LIMIT 1").fetchone() is not None
+            rows = conn.execute("SELECT name, diamond_count FROM gifts WHERE status='active' AND name<>'' ORDER BY diamond_count, name").fetchall()
+        finally:
+            conn.close()
+        if rows:
+            return [{"name": row["name"], "diamond_count": int(row["diamond_count"] or 0)} for row in rows]
+        if initialized:
+            return []
+    except Exception:
+        pass
+    try:
+        seed_path = GIFT_TAGS_PATH if os.path.exists(GIFT_TAGS_PATH) else SEED_GIFT_TAGS_PATH
+        with open(seed_path, "r", encoding="utf-8") as fh:
+            rows = json.load(fh)
+        return rows if isinstance(rows, list) else []
+    except (OSError, json.JSONDecodeError):
+        return []
 
 
 # ---------------- Escrita (usada pelo sincronizador) ----------------
@@ -210,7 +246,7 @@ def set_meta(last_sync=None, last_sync_result=None):
 
 
 def regenerate_derived_files():
-    """Regenera node/gift-tags.json e node/public/gift-image-map.json a partir do catálogo."""
+    """Regenera cópias legadas em DATA_DIR, nunca dentro dos arquivos versionados."""
     conn = _conn()
     try:
         rows = conn.execute(
@@ -230,6 +266,7 @@ def regenerate_derived_files():
             if r["id"]:
                 image_map[r["id"]] = r["icon_local"]
     try:
+        os.makedirs(DATA_DIR, exist_ok=True)
         with open(GIFT_TAGS_PATH, "w", encoding="utf-8") as fh:
             json.dump(tags, fh, indent=2, ensure_ascii=False)
             fh.write("\n")
@@ -237,7 +274,7 @@ def regenerate_derived_files():
             json.dump(image_map, fh, indent=2, ensure_ascii=False)
             fh.write("\n")
     except Exception as exc:
-        print(f"[gifts_catalog] falha ao regenerar derivados: {exc}", file=sys.stderr)
+        print(f"[gifts_catalog] falha ao regenerar cópias locais ({type(exc).__name__})", file=sys.stderr)
 
 
 # ---------------- Leitura / resolução (Fase 2) ----------------

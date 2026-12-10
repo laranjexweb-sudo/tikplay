@@ -1,15 +1,17 @@
 import re
 import json
 import shutil
+import os
 import html as html_mod
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML_PATH = Path(r"F:\Programação\Jogo TikTok\pagina\TikTok gifts list for Brazil.html")
 FILES_DIR = HTML_PATH.parent / "TikTok gifts list for Brazil_files"
-TAGS_PATH = ROOT / "node" / "gift-tags.json"
-MAP_PATH = ROOT / "node" / "public" / "gift-image-map.json"
-IMAGES_DIR = ROOT / "node" / "public" / "gift-images"
+DATA_DIR = Path(os.environ.get("TIKPLAY_DATA_DIR") or ROOT / "node" / "data")
+TAGS_PATH = DATA_DIR / "gift-tags.json"
+MAP_PATH = DATA_DIR / "gift-image-map.json"
+IMAGES_DIR = Path(os.environ.get("TIKPLAY_GIFT_IMAGES_DIR") or DATA_DIR / "gift-images")
 
 SKIP_FILES = {"logo-coin.png", "default-gift.jpg"}
 
@@ -66,6 +68,8 @@ def main():
     # remove imagens orfas que nao estao no mapa (opcional: so as antigas nao usadas)
     # nao apaga tudo automaticamente para nao quebrar mid-deploy se mapa falhar
 
+    TAGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    MAP_PATH.parent.mkdir(parents=True, exist_ok=True)
     TAGS_PATH.write_text(json.dumps(tags, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     MAP_PATH.write_text(json.dumps(image_map, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

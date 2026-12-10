@@ -174,7 +174,7 @@ def main():
     print(f"[migra] {'DRY-RUN' if dry_run else 'Aplicado'}: {m.rows_changed} configs a alterar/alteradas")
     if not dry_run:
         catalog.regenerate_derived_files()
-        print("[migra] derivados regenerados (gift-tags.json / gift-image-map.json)")
+        print("[migra] cópias locais atualizadas em TIKPLAY_DATA_DIR")
 
 
 if __name__ == "__main__":

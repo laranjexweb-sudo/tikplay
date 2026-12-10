@@ -1,6 +1,6 @@
 # Migração do Catálogo de Presentes — TikPlay
 
-**Status:** Em implementação (Fase 1) · **Origem dos IDs:** TikTokLive `gift_info` · **Data:** out/2026
+**Status:** Fases de catálogo concluídas; persistência de arquivos locais atualizada em 10/12/2026 · **Origem dos IDs:** TikTokLive `gift_info`
 **Documento vivo.** Ao concluir cada fase, marque o progresso em §11.
 
 ---
@@ -62,7 +62,7 @@ Tabela `gifts` (em `node/data.db`):
 | `name_pt` | TEXT NULL | alias PT quando conhecido |
 | `diamond_count` | INTEGER | valor em moedas |
 | `icon_url` | TEXT | URL da CDN do TikTok |
-| `icon_local` | TEXT | arquivo em `public/gift-images/` |
+| `icon_local` | TEXT | nome do arquivo servido de `node/data/gift-images/`; imagens versionadas antigas são fallback |
 | `status` | TEXT | `'active'` \| `'unavailable'` |
 | `first_seen` | INTEGER | unix ts |
 | `last_seen` | INTEGER | unix ts (preservado quando ausente na sync) |
@@ -82,11 +82,10 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
 - `normalize()`: `id`→str, ícone = 1ª URL de `image.urls`/`icon`, extensão preservada; parse defensivo
   (`data.get("gifts")`), tolerante a variações de chave.
 - `diff()`: novos→`active`; alterados→update; ausentes→`status='unavailable'` (preserva `last_seen`).
-- `download()`: ícone em `public/gift-images/<id>.<ext>` (dedupe por id).
-- Regenera `gift-tags.json` e `gift-image-map.json` (derivados, compat).
+- `download()`: ícone em `node/data/gift-images/<id>.<ext>` (ou `TIKPLAY_GIFT_IMAGES_DIR`, dedupe por id).
+- Cópias de compatibilidade são geradas em `node/data/gift-tags.json` e `node/data/gift-image-map.json`; os arquivos versionados são sementes somente para catálogo vazio.
 - Módulo standalone: `python sync_gifts.py --once [--user X]`.
-- Seed inicial: `gifts_catalog.seed_from_files()` a partir de `gift-tags.json`/`gift-image-map.json`
-  (linhas sem `id`, casadas por nome na 1ª sync). `parse_gift_images.py` vira fallback/seed.
+- Seed inicial: `gifts_catalog.seed_from_files()` usa os defaults versionados apenas quando a tabela `gifts` está vazia. `parse_gift_images.py` grava suas saídas na pasta persistente.
 
 ### 5.2 Python — resolver e motores *(Fase 2)*
 - `gifts_catalog.py`: `resolve(ref)` e `match(incoming_id, incoming_name, ref)` (ID primeiro, nomes depois).
@@ -117,8 +116,7 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
 
 - No load/save de qualquer gift config (node e python): converte nomes para IDs quando o catálogo
   reconhece o nome (EN/PT). Sem correspondência → mantém nome (fallback ativo).
-- **Backfill inicial:** seed do catálogo com `gift-tags.json` + `gift-image-map.json` (`id` vazio) e
-  match por nome na 1ª sincronização, preservando continuidade de imagens.
+- **Backfill inicial:** os JSONs versionados sem ID são usados apenas para semear um banco vazio; a migração de arquivos locais está descrita em `docs/persistencia-catalogo-presentes.md`.
 
 ## 7. Script de migração (execução única)
 
@@ -127,12 +125,12 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
 3. Percorrer `tenant_gift_config`, `tres_gifts`, `duelo_config`, `sound_alerts`: para cada gift-name
    legado, resolve p/ ID via catálogo; salva referência canônica (ID) quando resolvida; preserva o
    valor original quando não.
-4. Regenerar derivados (`gift-tags.json`, `gift-image-map.json`).
+4. Gerar cópias de compatibilidade em `node/data/` (nunca sobrescrever os arquivos versionados).
 5. Gravar `gift_meta.last_sync` base.
 
 ## 8. Rollback
 
-- `git revert` das mudanças/scripts retorna a leitura a `gift-tags.json` (o arquivo continua sendo regenerado).
+- `git revert` do leitor SQLite permite voltar ao fallback versionado; os dados persistentes e o SQLite permanecem separados do checkout.
 - Configs migradas ainda são válidas por nome (fallback) → nada quebra se a tabela for limpa.
 - O seletor antigo seguia os endpoints `/api/gift-tags` + `/api/gift-image-map`, preservados.
 
@@ -168,6 +166,7 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
   `tenant_gift_config` (hint/riddle/size/letter/tres/sound_alerts) e `duelo_config`
   (gifts + settings, incluindo `{side: ...}`/`special_attacks`); preenche apenas quando há ID
   real (senão preserva nome); regenera derivados. (Validado: sem ID → 0 mudanças; com ID → converte.)
+- [x] **Persistência operacional** — sincronizador baixa ícones em `node/data/gift-images/`; JSONs versionados ficam somente como seed/fallback. Para migrar uma VPS com alterações locais, usar `python/migrate_gift_runtime_data.py` e seguir `docs/persistencia-catalogo-presentes.md`.
 - [x] **Fase 5** — Validação offline do fluxo (schema, seed, upsert/diff, match ID-first, migração,
   endpoints, JS do painel) concluída. **Pendente:** validação com LIVE real (sync `/gift/list/`,
   gifts reais em partida) e só então considerar remover o fallback por nome.
@@ -180,7 +179,7 @@ Tabela `gift_meta` (single-row): `id INTEGER PK CHECK(id=1)`, `last_sync INTEGER
    e caindo para conexão com LIVE quando necessário.
 2. **Dono do DDL:** `node/db.js` (python faz `CREATE TABLE IF NOT EXISTS` idêntico apenas para
    robustez standalone).
-3. **Ícones:** `node/public/gift-images/<id>.<ext>`; `gift-image-map.json` vira derivado `nome→arquivo`.
+3. **Ícones:** `node/data/gift-images/<id>.<ext>` por padrão (configurável); `gift-image-map.json` é uma cópia local `nome→arquivo` em `node/data/`.
 4. **IDs como TEXT** em todo lugar (IDs do TikTok são inteiros grandes).
 
 ---
@@ -196,7 +195,7 @@ resolução por nome (`giftImageMap["Heart"]`, `getGiftDiamonds("Heart")`) mostr
 **Correção (backend):**
 - `gifts_catalog.upsert_gifts` casa **somente por `id`**; se o nome colidir com outro id → **nova linha**.
   Linha legada de seed (id nulo) é *adotada* (preenche id) em vez de duplicar.
-- `regenerate_derived_files`: sempre grava chave de **id**; a chave de nome (ambígua) usa `setdefault`
+- `regenerate_derived_files`: grava cópias em `node/data/`, sempre grava chave de **id**; a chave de nome (ambígua) usa `setdefault`
   (mantém o primeiro = menor preço), sem sobrescrever.
 - Diagnóstico: `service.on_gift` loga `[Gift][diag] name='…' id='…' moedas=…` (throttle 10s) e o
   evento `gift_event` agora inclui `gift_id` e `diamond_count`.

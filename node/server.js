@@ -98,6 +98,9 @@ const app = express();
 // ---------------- URLs amigaveis ----------------
 
 const PUBLIC_DIR = path.join(__dirname, "public");
+const TIKPLAY_DATA_DIR = path.resolve(process.env.TIKPLAY_DATA_DIR || path.join(__dirname, "data"));
+const GIFT_IMAGES_DIR = path.resolve(process.env.TIKPLAY_GIFT_IMAGES_DIR || path.join(TIKPLAY_DATA_DIR, "gift-images"));
+fs.mkdirSync(GIFT_IMAGES_DIR, { recursive: true });
 const FRIENDLY_PAGES = {
   "/painel": "control-panel.html",
   "/sons-mobile": "mobile-sounds.html",
@@ -152,6 +155,8 @@ for (const [legacy, target] of Object.entries(LEGACY_PAGES)) {
 }
 
 app.use(express.json());
+// Ícones sincronizados ficam em dados persistentes; public/ continua como fallback.
+app.use("/gift-images", express.static(GIFT_IMAGES_DIR, { maxAge: "1d" }));
 app.use(express.static(PUBLIC_DIR));
 express.static.mime.define({ "image/webp": ["webp"] });
 app.get("/sons-mobile/manifest.json", (req, res) => res.sendFile(path.join(PUBLIC_DIR, "mobile-sounds-manifest.json")));
@@ -159,7 +164,6 @@ app.get("/sons-mobile/sw.js", (req, res) => {
   res.set("Service-Worker-Allowed", "/sons-mobile/");
   res.type("application/javascript").sendFile(path.join(PUBLIC_DIR, "mobile-sounds-sw.js"));
 });
-app.use("/gift-images", express.static(path.join(__dirname, "public", "gift-images"), { maxAge: "1d" }));
 app.use("/duelo-audio", express.static(path.join(__dirname, "public", "duelo-audio")));
 fs.mkdirSync(path.join(__dirname, "public", "duelo-audio"), { recursive: true });
 fs.mkdirSync(path.join(__dirname, "public", "duelo-audio", "_system"), { recursive: true });
@@ -269,8 +273,8 @@ if (wsHeartbeat.unref) wsHeartbeat.unref();
 
 // ---------------- Tenants ----------------
 
-const GIFT_TAGS_PATH = path.join(__dirname, "gift-tags.json");
-const GIFT_IMAGE_MAP_PATH = path.join(__dirname, "public", "gift-image-map.json");
+const GIFT_TAGS_PATH = path.join(__dirname, "gift-tags.json"); // semente estática, somente fallback
+const GIFT_IMAGE_MAP_PATH = path.join(__dirname, "public", "gift-image-map.json"); // semente estática, somente fallback
 
 // Trava de seguranca: jogos so iniciam com a live ONLINE (status "connected")
 function liveOnline(tenant) {
@@ -1045,8 +1049,7 @@ if (monitorTicker.unref) monitorTicker.unref();
 
 function readGiftTags() {
   try {
-    const derived = db.getGiftTagsDerived();
-    if (derived && derived.length) return derived;
+    if (db.getGifts({ onlyActive: false }).length) return db.getGiftTagsDerived();
   } catch {}
   try {
     return JSON.parse(fs.readFileSync(GIFT_TAGS_PATH, "utf-8"));
@@ -1057,8 +1060,7 @@ function readGiftTags() {
 
 function readGiftImageMap() {
   try {
-    const derived = db.getGiftImageMapDerived();
-    if (derived && Object.keys(derived).length) return derived;
+    if (db.getGifts({ onlyActive: false }).length) return db.getGiftImageMapDerived();
   } catch {}
   try {
     return JSON.parse(fs.readFileSync(GIFT_IMAGE_MAP_PATH, "utf-8"));
@@ -1185,8 +1187,9 @@ require("./routes/vpet")(app, { db, auth, tenants, requireFeature, liveOnline, d
 // ---------------- Duelo 1x1 ----------------
 corda.register(app, { db, auth, requireFeature, getTenant, daemonSend, liveOnline, broadcastToClients });
 const { dueloInitialState, dueloGiftsPayload } = require("./routes/duelo")(app, {
-  db, path, fs, multer, PUBLIC_DIR, GIFT_IMAGE_MAP_PATH, GIFT_TAGS_PATH,
+  db, path, fs, multer, PUBLIC_DIR,
   auth, requireFeature, getTenant, daemonSend, liveOnline, broadcastToClients, readGiftTags,
+  readGiftImageMap,
 });
 
 const { startTenantLive, dueloForceStop } = require("./routes/live-connect")(app, {
