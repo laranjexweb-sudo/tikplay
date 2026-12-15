@@ -1,3 +1,5 @@
+> 2026-12-15: Árvore dos Presentes adiciona o trenó natalino como camada pública transparente e temporária. O painel configura o mínimo de diamantes por evento; a contagem da árvore continua imediata e a animação usa imagens do catálogo, fila serial e neve apenas durante a entrega. Ver `docs/arvore-dos-presentes.md`.
+
 > 2026-11-22: Narração TTS do chat grava em cache separado por tenant, renova a expiração no cache hit e remove MP3/WAV após 1 hora de inatividade, com varredura a cada 10 minutos. Testes, charadas e Quiz continuam na pasta existente. Ver `docs/tts-chat-cache-expiration.md`.
 
 > 2026-11-22: Curtidas flutuantes (`fountain`) remove filtro por partícula, mantém `will-change`, limita animações a 48 partículas e movimenta com `translate3d`/opacidade. A prévia aberta pelo painel informa o estado do WebSocket e tenta uma vez com o JWT limpo após fechamento `1008`; o token fica antes de `room` no link. Sem alterar eventos ou autenticação do servidor. Ver `docs/likes-overlay-fountain.md`.

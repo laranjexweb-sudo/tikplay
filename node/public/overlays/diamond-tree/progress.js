@@ -5,9 +5,7 @@
   const token = params.get("key") || "";
   const demo = params.get("demo") === "1";
   const fill = document.getElementById("treeProgressFill");
-  const percentText = document.getElementById("treeProgressPercent");
   const diamondsText = document.getElementById("treeProgressDiamonds");
-  const lightsText = document.getElementById("treeProgressLights");
   const progressBar = document.querySelector('[role="progressbar"]');
   let diamondsPerLight = 500;
   let totalDiamonds = 0;
@@ -18,19 +16,29 @@
   const seenEvents = new Set();
   const pending = [];
 
+  function normalizeDiamondsPerLight(value, fallback = 500) {
+    const parsed = Math.floor(Number(value));
+    return Number.isSafeInteger(parsed) && parsed > 0 ? Math.min(1000000, parsed) : fallback;
+  }
+
+  function targetDiamonds() {
+    return diamondsPerLight * 24;
+  }
+
+  function setDemoProgress() {
+    totalDiamonds = Math.floor(targetDiamonds() * 0.768);
+  }
+
   function render() {
-    const target = diamondsPerLight * 24;
+    const target = targetDiamonds();
     const percentage = target > 0 ? Math.min(100, Math.floor((totalDiamonds / target) * 100)) : 0;
-    const lights = Math.min(24, Math.floor(totalDiamonds / diamondsPerLight));
     fill.style.width = `${percentage}%`;
-    percentText.textContent = `${percentage}%`;
-    diamondsText.textContent = `${totalDiamonds.toLocaleString("pt-BR")} / ${target.toLocaleString("pt-BR")} diamantes`;
-    lightsText.textContent = `${lights}/24 luzes`;
+    diamondsText.textContent = `${totalDiamonds.toLocaleString("pt-BR")} / ${target.toLocaleString("pt-BR")} DIAMANTES`;
     progressBar.setAttribute("aria-valuenow", String(percentage));
   }
 
   function restore(state = {}, settings = {}) {
-    diamondsPerLight = Math.max(1, Math.floor(Number(settings.diamonds_per_light) || 500));
+    diamondsPerLight = normalizeDiamondsPerLight(settings.diamonds_per_light);
     totalDiamonds = Math.max(0, Math.floor(Number(state.total_diamonds) || 0));
     seenEvents.clear();
     for (const id of Array.isArray(state.event_ids) ? state.event_ids : []) {
@@ -45,14 +53,14 @@
         if (pending.length < 200) pending.push(message);
         return;
       }
-      diamondsPerLight = Math.max(1, Math.floor(Number(message.diamonds_per_light) || diamondsPerLight));
+      diamondsPerLight = normalizeDiamondsPerLight(message.diamonds_per_light, diamondsPerLight);
       totalDiamonds = 0;
       seenEvents.clear();
       render();
       return;
     }
     if (message?.type === "settings") {
-      diamondsPerLight = Math.max(1, Math.floor(Number(message.diamonds_per_light) || 500));
+      diamondsPerLight = normalizeDiamondsPerLight(message.diamonds_per_light);
       render();
       return;
     }
@@ -105,11 +113,12 @@
   }
 
   if (demo) {
-    totalDiamonds = 9216;
+    setDemoProgress();
     render();
     addEventListener("message", event => {
       if (event.origin !== location.origin || event.data?.type !== "diamond-tree-settings") return;
-      diamondsPerLight = Math.max(1, Math.floor(Number(event.data.diamonds_per_light) || 500));
+      diamondsPerLight = normalizeDiamondsPerLight(event.data.diamonds_per_light);
+      setDemoProgress();
       render();
     });
     return;

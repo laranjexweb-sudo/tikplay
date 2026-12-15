@@ -36,6 +36,7 @@ from session_timers import SessionTimersMixin
 from session_tap_meta import SessionTapMetaMixin
 from session_palavra_lifecycle import SessionPalavraLifecycleMixin
 from session_command_dispatch import SessionCommandDispatchMixin
+from session_gift_images import SessionGiftImagesMixin
 
 CHAT_TTS_CACHE_TTL_SECONDS = 60 * 60
 CHAT_TTS_CACHE_CLEANUP_INTERVAL_SECONDS = 10 * 60
@@ -109,7 +110,7 @@ async def _synthesize_quiz_narration(cmd):
 
 
 
-class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixin, SessionTimersMixin, SessionTapMetaMixin, SessionPalavraLifecycleMixin, SessionCommandDispatchMixin):
+class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixin, SessionTimersMixin, SessionTapMetaMixin, SessionPalavraLifecycleMixin, SessionCommandDispatchMixin, SessionGiftImagesMixin):
     def __init__(self, tenant_id, username, api_key, history_path, gift_tags, engine="tiktools", session_id=None, connect_trace_id=None, game_recovery=None):
         self.tenant_id = tenant_id
         self.session_id = str(session_id or uuid.uuid4().hex)
@@ -157,6 +158,7 @@ class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixi
             on_level_up=self.on_level_up,
         )
         self.handler._emit_status = self.emit_status
+        self.handler.on_gift_image_cb = self._on_gift_image_cached
         self.handler.on_live_start_cb = self._on_live_start
         self.handler.on_live_end_cb = self._on_live_end
         self.handler.log_cb = lambda text: emit(self.tenant_id, "log", text)

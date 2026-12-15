@@ -83,6 +83,40 @@
   line-height: 1.1;
 }
 
+.ornament b.single-count {
+  top: calc(100% - 3px);
+}
+
+.ornament.no-image {
+  width: 12% !important;
+}
+
+.ornament .fallback {
+  position: relative;
+  display: block;
+  width: 56%;
+  height: 56%;
+  border: 1px solid #f5d99a;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #e44d4c, #8d202a);
+  box-shadow: 0 0 6px #ffdf9b88;
+}
+
+.ornament .fallback::before,
+.ornament .fallback::after {
+  position: absolute;
+  content: "";
+  background: #f4d580;
+}
+
+.ornament .fallback::before { inset: 0 42%; }
+.ornament .fallback::after { inset: 42% 0; }
+
+.ornament.no-image {
+  display: grid;
+  place-items: center;
+}
+
 @keyframes bulbFlicker {
   0%, 100% { opacity: 1; }
   48% { opacity: .88; }

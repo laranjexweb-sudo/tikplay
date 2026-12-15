@@ -86,12 +86,14 @@ function publicOverlayPayload(overlayId, message = {}) {
     return {
       type: "reset",
       diamonds_per_light: Math.max(1, Math.floor(Number(message.diamonds_per_light) || 500)),
+      sleigh_min_diamonds: Math.max(1, Math.floor(Number(message.sleigh_min_diamonds) || 500)),
     };
   }
   if (["diamond-tree", "diamond-tree-progress"].includes(overlayId) && type === "diamond_tree_settings") {
     return {
       type: "settings",
       diamonds_per_light: Math.max(1, Math.floor(Number(message.diamonds_per_light) || 500)),
+      sleigh_min_diamonds: Math.max(1, Math.floor(Number(message.sleigh_min_diamonds) || 500)),
     };
   }
   if (["diamond-tree", "diamond-tree-progress"].includes(overlayId) && type === "gift_event") {
@@ -106,6 +108,16 @@ function publicOverlayPayload(overlayId, message = {}) {
       diamonds: Math.max(0, Math.floor(Number(message.diamond_count) || 0)),
       quantity: Math.max(1, Math.floor(Number(message.repeat_count) || 1)),
       image: /^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image) ? image : "",
+    };
+  }
+  if (overlayId === "diamond-tree" && type === "diamond_tree_gift_image") {
+    const image = String(message.image || "");
+    if (!/^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image)) return null;
+    return {
+      type: "gift_image",
+      giftId: String(message.gift_id || "").slice(0, 80),
+      giftName: String(message.gift_name || "Presente").slice(0, 100),
+      image,
     };
   }
   return null;

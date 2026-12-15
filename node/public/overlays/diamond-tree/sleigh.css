@@ -1,0 +1,132 @@
+.tp-sleigh-layer {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout style paint;
+}
+
+.tp-sleigh-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(460px, 65vw);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 8px 8px #0005);
+}
+
+.tp-sleigh-flight svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.tp-sleigh-banner-label {
+  fill: #fff0c9;
+  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  dominant-baseline: middle;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #721c28;
+  stroke-width: 1.5px;
+  animation: tp-sleigh-banner-wave 1.2s ease-in-out infinite;
+}
+
+.tp-sleigh-cargo {
+  position: absolute;
+  left: 38.5%;
+  top: 29%;
+  width: 8.5%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 8px #ffda82);
+}
+
+.tp-sleigh-cargo img,
+.tp-sleigh-drop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tp-sleigh-gift-fallback {
+  position: relative;
+  width: 72%;
+  height: 72%;
+  border: 2px solid #f5d99a;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #e44d4c, #8d202a);
+  box-shadow: 0 0 10px #ffdf9b99;
+}
+
+.tp-sleigh-gift-fallback::before,
+.tp-sleigh-gift-fallback::after {
+  position: absolute;
+  content: "";
+  background: #f4d580;
+}
+
+.tp-sleigh-gift-fallback::before { inset: 0 42%; }
+.tp-sleigh-gift-fallback::after { inset: 42% 0; }
+
+.tp-sleigh-drop {
+  position: absolute;
+  z-index: 21;
+  width: clamp(30px, 5vw, 58px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 12px #ffd782);
+  will-change: transform, opacity;
+}
+
+.tp-sleigh-snow {
+  position: absolute;
+  z-index: 19;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity .65s ease;
+}
+
+.tp-sleigh-snow.active { opacity: 1; }
+
+.tp-sleigh-snowflake {
+  position: absolute;
+  top: -24px;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 5px #d6ebff88;
+  animation: tp-sleigh-snowfall var(--tp-duration) linear infinite;
+  animation-delay: var(--tp-delay);
+  opacity: var(--tp-opacity);
+  will-change: transform;
+}
+
+.tp-sleigh-snowflake.dot {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 5px #e0efff88;
+}
+
+@keyframes tp-sleigh-snowfall {
+  0% { transform: translate3d(0, -20px, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--tp-drift), 52vh, 0) rotate(110deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(220deg); }
+}
+
+@keyframes tp-sleigh-banner-wave {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-sleigh-banner-label,
+  .tp-sleigh-snowflake { animation: none !important; }
+}

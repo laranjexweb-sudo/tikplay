@@ -19,6 +19,7 @@ from TikTokLive.events import (
     LiveEndEvent,
 )
 from TikTokLiveProto.v3.webcast.im import BarrageMessageBarrageType
+from live_gift_images import cache_live_gift_image
 
 
 class TikTokLiveHandler:
@@ -48,6 +49,8 @@ class TikTokLiveHandler:
         self._connected_at = None
         self._live_session_initialized = False
         self._live_ended = False
+        self.on_gift_image_cb = None
+        self._gift_image_tasks = {}
         self.on_live_start_cb = None
         self.on_live_end_cb = None
 
@@ -461,6 +464,53 @@ class TikTokLiveHandler:
             room_id=rid or self._room_id,
             event_id=mid,
         )
+        self._capture_gift_image(gift, gift_id, gift_name, rid or self._room_id)
+
+    def _capture_gift_image(self, gift, gift_id, gift_name, room_id):
+        if not self.on_gift_image_cb or not self.client or not gift_id:
+            return
+        image = getattr(gift, "image", None)
+        if image is None:
+            image = getattr(gift, "icon", None)
+        if image is None:
+            return
+        gift_id = str(gift_id)
+        pending = self._gift_image_tasks.get(gift_id)
+        if pending and not pending.done():
+            return
+        task = asyncio.create_task(self._cache_gift_image(
+            self.client, gift_id, gift_name, image, room_id,
+        ))
+        self._gift_image_tasks[gift_id] = task
+
+        def discard(done):
+            if self._gift_image_tasks.get(gift_id) is done:
+                self._gift_image_tasks.pop(gift_id, None)
+
+        task.add_done_callback(discard)
+
+    async def _cache_gift_image(self, client, gift_id, gift_name, image, room_id):
+        try:
+            filename = await cache_live_gift_image(client, gift_id, image, owner_key=self.username)
+            if filename and self.on_gift_image_cb:
+                await self.on_gift_image_cb(
+                    gift_id=gift_id,
+                    gift_name=gift_name,
+                    image_file=filename,
+                    room_id=str(room_id or ""),
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            self.log({
+                "text": "Não foi possível guardar a imagem de um presente da live.",
+                "category": "diagnostic",
+                "level": "warning",
+                "event": "gift.image.capture.failed",
+                "source": "python",
+                "code": "GIFT_IMAGE_CAPTURE_FAILED",
+                "details": {"gift_id": str(gift_id)[:40], "error_type": type(exc).__name__},
+            })
 
     async def _on_share(self, event):
         if self.on_share_cb and not self._is_backlog(event):

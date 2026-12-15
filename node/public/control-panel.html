@@ -557,7 +557,7 @@
               <section class="nb-card tp-overlay-card tp-diamond-tree-card">
                 <h3>Árvore dos Presentes</h3>
                 <p class="text-secondary">Ilumine a árvore com os diamantes recebidos na live e acompanhe os presentes da comunidade.</p>
-                <div class="tp-overlay-preview tp-diamond-tree-preview"><iframe title="Prévia da Árvore dos Presentes" src="/overlays/diamond-tree/overlay.html?overlay=1&amp;demo=1&amp;rev=diamond-tree-20261215-v16" loading="lazy"></iframe></div>
+                <div class="tp-overlay-preview tp-diamond-tree-preview"><iframe title="Prévia da Árvore dos Presentes" src="/overlays/diamond-tree/overlay.html?overlay=1&amp;demo=1&amp;rev=diamond-tree-20261215-v25" loading="lazy"></iframe></div>
                 <div class="d-flex gap-2 flex-wrap"><button class="btn btn-nb btn-dark" type="button" id="diamondTreeOpen">Abrir sobreposição</button><button class="btn btn-nb btn-primary" type="button" id="diamondTreeCopy">Copiar link permanente / OBS</button></div>
                 <p id="diamondTreeLinkStatus" class="text-secondary mt-2" role="status" aria-live="polite"></p>
               </section>
@@ -565,7 +565,9 @@
                 <div class="tp-overlay-controls-toolbar"><h3 id="diamondTreeSettingsTitle">Meta de diamantes · Árvore</h3></div>
                 <label for="diamondTreeDiamondsPerLight">Diamantes para acender cada luz</label>
                 <div class="tp-diamond-tree-setting-input"><input id="diamondTreeDiamondsPerLight" class="form-control" type="number" min="1" max="1000000" step="1" value="500" inputmode="numeric"><span>diamantes / luz</span></div>
-                <p class="text-secondary mb-2">A meta é individual da sua conta e permanece salva entre as lives. Valor inicial: 500 diamantes por luz.</p>
+                <label for="diamondTreeSleighMinDiamonds">Valor mínimo para o trenó</label>
+                <div class="tp-diamond-tree-setting-input"><input id="diamondTreeSleighMinDiamonds" class="form-control" type="number" min="1" max="1000000" step="1" value="500" inputmode="numeric"><span>diamantes / presente</span></div>
+                <p class="text-secondary mb-2">As configurações são individuais e ficam salvas entre lives. O mínimo do trenó considera o valor total do evento (diamantes × quantidade). Abaixo dele, o presente entra direto na árvore.</p>
                 <button class="btn btn-nb btn-primary align-self-start" type="button" id="diamondTreeSaveSettings">Salvar meta</button>
                 <p id="diamondTreeSettingsStatus" class="text-secondary mb-0" role="status" aria-live="polite">Carregando meta…</p>
               </section>
@@ -574,7 +576,7 @@
               <section class="nb-card tp-overlay-card tp-diamond-tree-card">
                 <h3>Progresso · Árvore dos Presentes</h3>
                 <p class="text-secondary">Uma segunda sobreposição com o progresso da meta e a chamada para iluminar a árvore.</p>
-                <div class="tp-overlay-preview tp-diamond-tree-preview"><iframe title="Prévia da barra de progresso da Árvore dos Presentes" src="/overlays/diamond-tree/progress.html?demo=1&amp;rev=diamond-tree-progress-20261215-v2" loading="lazy"></iframe></div>
+                <div class="tp-overlay-preview tp-diamond-tree-preview"><iframe title="Prévia da barra de progresso da Árvore dos Presentes" src="/overlays/diamond-tree/progress.html?demo=1&amp;rev=diamond-tree-progress-20261215-v9" loading="lazy"></iframe></div>
                 <div class="d-flex gap-2 flex-wrap"><button class="btn btn-nb btn-dark" type="button" id="diamondTreeProgressOpen">Abrir sobreposição</button><button class="btn btn-nb btn-primary" type="button" id="diamondTreeProgressCopy">Copiar link permanente / OBS</button></div>
                 <p id="diamondTreeProgressLinkStatus" class="text-secondary mt-2" role="status" aria-live="polite"></p>
               </section>
@@ -4943,7 +4945,7 @@ setupThemedSelects();
 </script>
 <script src="/ui/panel-duelo.js?v=20261210-v2"></script>
 <script src="/ui/panel-reports-overlays.js?v=20261211-v2"></script>
-<script src="/ui/panel-diamond-tree.js?v=20261215-v2"></script>
+<script src="/ui/panel-diamond-tree.js?v=20261215-v3"></script>
 <script src="/ui/panel-games-batalha-caca-vpet-tres.js?v=20261122-v1"></script>
 <script src="/ui/panel-support-quiz.js?v=20261122-v1"></script>
 <script src="/ui/panel-voice-credits.js?v=20261122-v1"></script>

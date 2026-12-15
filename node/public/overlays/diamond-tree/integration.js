@@ -19,8 +19,10 @@
     addEventListener("message", event => {
       if (event.origin !== location.origin || event.data?.type !== "diamond-tree-settings") return;
       window.TikPlayChristmas?.setDiamondsPerLight(event.data.diamonds_per_light);
+      window.TikPlayChristmas?.setSleighMinimum(event.data.sleigh_min_diamonds);
     });
     window.TikPlayChristmas?.setDiamondsPerLight(500);
+    window.TikPlayChristmas?.setSleighMinimum(500);
     window.TikPlayChristmas?.demo();
     return;
   }
@@ -37,11 +39,20 @@
         if (pending.length < 200) pending.push(message);
         return;
       }
-      window.TikPlayChristmas?.restore({ total_diamonds: 0, gifts: [], event_ids: [] }, message.diamonds_per_light);
+      window.TikPlayChristmas?.restore({ total_diamonds: 0, gifts: [], event_ids: [] }, message.diamonds_per_light, message.sleigh_min_diamonds);
       return;
     }
     if (message?.type === "settings") {
       window.TikPlayChristmas?.setDiamondsPerLight(message.diamonds_per_light);
+      window.TikPlayChristmas?.setSleighMinimum(message.sleigh_min_diamonds);
+      return;
+    }
+    if (message?.type === "gift_image") {
+      if (!ready) {
+        if (pending.length < 200) pending.push(message);
+        return;
+      }
+      window.TikPlayChristmas?.setGiftImage(message);
       return;
     }
     if (message?.type !== "gift") return;
@@ -60,7 +71,7 @@
       const response = await fetch(`/api/public-overlays/diamond-tree/snapshot?key=${encodeURIComponent(token)}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Snapshot indisponível");
       const data = await response.json();
-      if (data.success) window.TikPlayChristmas?.restore(data.state, data.settings?.diamonds_per_light);
+      if (data.success) window.TikPlayChristmas?.restore(data.state, data.settings?.diamonds_per_light, data.settings?.sleigh_min_diamonds);
     } catch {
       // A fonte continua recebendo os próximos presentes mesmo sem snapshot.
     } finally {

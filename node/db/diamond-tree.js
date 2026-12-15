@@ -7,16 +7,21 @@ module.exports = function createDiamondTreeDb(db) {
   }
 
   function getDiamondTreeSettings(tenantId) {
-    const row = db.prepare("SELECT diamonds_per_light FROM diamond_tree_state WHERE tenant_id = ?").get(tenantId);
-    return { diamonds_per_light: Math.max(1, Number(row?.diamonds_per_light) || 500) };
+    const row = db.prepare("SELECT diamonds_per_light, sleigh_min_diamonds FROM diamond_tree_state WHERE tenant_id = ?").get(tenantId);
+    return {
+      diamonds_per_light: Math.max(1, Number(row?.diamonds_per_light) || 500),
+      sleigh_min_diamonds: Math.max(1, Number(row?.sleigh_min_diamonds) || 500),
+    };
   }
 
-  function saveDiamondTreeSettings(tenantId, diamondsPerLight, now = Date.now()) {
+  function saveDiamondTreeSettings(tenantId, diamondsPerLight, sleighMinDiamonds = 500, now = Date.now()) {
     const value = Math.max(1, Math.min(1000000, Math.floor(Number(diamondsPerLight) || 500)));
-    db.prepare(`INSERT INTO diamond_tree_state (tenant_id, diamonds_per_light, updated_at)
-      VALUES (?, ?, ?)
+    const sleighMinimum = Math.max(1, Math.min(1000000, Math.floor(Number(sleighMinDiamonds) || 500)));
+    db.prepare(`INSERT INTO diamond_tree_state (tenant_id, diamonds_per_light, sleigh_min_diamonds, updated_at)
+      VALUES (?, ?, ?, ?)
       ON CONFLICT(tenant_id) DO UPDATE SET diamonds_per_light = excluded.diamonds_per_light,
-        updated_at = excluded.updated_at`).run(tenantId, value, now);
+        sleigh_min_diamonds = excluded.sleigh_min_diamonds,
+        updated_at = excluded.updated_at`).run(tenantId, value, sleighMinimum, now);
     return getDiamondTreeSettings(tenantId);
   }
 

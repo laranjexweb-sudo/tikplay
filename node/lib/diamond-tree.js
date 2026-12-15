@@ -1,5 +1,8 @@
 "use strict";
 
+const fs = require("fs");
+const path = require("path");
+
 const MAX_EVENT_IDS = 1500;
 const MAX_GIFT_TYPES = 500;
 const MAX_SLOTS = 15;
@@ -137,6 +140,44 @@ function createDiamondTreeService(db) {
     return { state, event_id: eventId, before_diamonds: state.total_diamonds - diamonds * quantity };
   }
 
+  function setGiftImage(tenant, { gift_id, gift_name, image, room_id } = {}) {
+    const roomId = String(room_id || "").slice(0, 128);
+    const imagePath = String(image || "");
+    if (!roomId || !/^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(imagePath)) return false;
+    const state = tenant?.diamondTreeState;
+    if (!state || String(state.room_id || "") !== roomId) return false;
+    const giftId = String(gift_id || "").slice(0, 80);
+    const giftName = String(gift_name || "").slice(0, 100);
+    const nameKey = giftName.toLocaleLowerCase("pt-BR");
+    const item = state.gifts.find(entry => giftId
+      ? String(entry.gift_id || "") === giftId || entry.key === giftId
+      : String(entry.name || "").toLocaleLowerCase("pt-BR") === nameKey);
+    if (!item || item.image === imagePath) return false;
+    item.image = imagePath;
+    state.updated_at = Date.now();
+    persist(tenant, state);
+    return true;
+  }
+
+  function applyCapturedGiftImage(tenant, message, imagesDir) {
+    const roomId = String(message?.room_id || "");
+    const filename = String(message?.image_file || "");
+    if (!roomId || roomId !== String(tenant?.currentRoomId || "")
+      || !/^[a-zA-Z0-9_.-]{1,120}$/.test(filename)
+      || filename === "." || filename === ".."
+      || !fs.existsSync(path.join(imagesDir, filename))) return null;
+    const image = `/gift-images/${filename}`;
+    if (!setGiftImage(tenant, {
+      gift_id: message.gift_id, gift_name: message.gift_name, image, room_id: roomId,
+    })) return null;
+    return {
+      type: "diamond_tree_gift_image",
+      gift_id: String(message.gift_id || "").slice(0, 80),
+      gift_name: String(message.gift_name || "").slice(0, 100),
+      image,
+    };
+  }
+
   function snapshot(tenant, roomId = "") {
     const settings = db.getDiamondTreeSettings(tenant.id);
     const activeRoom = String(roomId || "");
@@ -148,7 +189,7 @@ function createDiamondTreeService(db) {
     return { settings, state };
   }
 
-  return { onLiveSessionStart, applyGift, snapshot };
+  return { onLiveSessionStart, applyGift, setGiftImage, applyCapturedGiftImage, snapshot };
 }
 
 module.exports = { createDiamondTreeService };

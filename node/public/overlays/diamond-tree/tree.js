@@ -16,7 +16,9 @@ const ornamentSlots = [
   [80, 240], [140, 233], [200, 233], [260, 240], [105, 296], [170, 291],
   [235, 296], [61, 335], [279, 335],
 ];
+const ORNAMENT_VERTICAL_OFFSET = 14;
 const BIG_GIFT_DIAMONDS = 2000;
+const DEFAULT_SLEIGH_MINIMUM = 500;
 const SPREAD_SLOT_ORDER = [0, 14, 7, 11, 2, 13, 5, 10, 1, 9, 3, 12, 4, 8, 6];
 const LOWER_SLOT_ORDER = [13, 14, 10, 12, 11];
 let state;
@@ -114,8 +116,9 @@ function render() {
 }
 
 function reset() {
+  window.TikPlaySleigh?.clear();
   const step = Math.max(1, Number($("step")?.value) || state?.step || 500);
-  state = { total: 0, step, items: [], seen: new Set() };
+  state = { total: 0, step, sleighMinimum: state?.sleighMinimum || DEFAULT_SLEIGH_MINIMUM, items: [], seen: new Set() };
   $("ornaments")?.replaceChildren();
   $("toast")?.classList.remove("show");
   render();
@@ -134,6 +137,10 @@ function draw(item) {
   const ornaments = $("ornaments");
   if (!ornaments || item.slot < 0) return;
   let element = [...ornaments.children].find(child => child.dataset.key === item.key);
+  if (item.pendingReveal) {
+    element?.remove();
+    return;
+  }
   const isNew = !element;
   if (isNew) {
     element = document.createElement("div");
@@ -143,14 +150,14 @@ function draw(item) {
   element.className = `ornament${item.unit >= 1000 ? " premium" : ""}`;
   const [x, y] = ornamentSlots[item.slot];
   element.style.left = `${(x / 340) * 100}%`;
-  element.style.top = `${(y / 410) * 100}%`;
+  element.style.top = `${((y + ORNAMENT_VERTICAL_OFFSET) / 410) * 100}%`;
   element.style.width = item.unit >= 1000 ? "15%" : "12%";
   element.replaceChildren();
 
   const fallback = () => {
+    element.classList.add("no-image");
     const span = document.createElement("span");
     span.className = "fallback";
-    span.textContent = item.emoji || "🎁";
     return span;
   };
   const imageUrl = String(item.image || "");
@@ -167,6 +174,7 @@ function draw(item) {
   }
 
   const count = document.createElement("b");
+  if (item.qty === 1) count.classList.add("single-count");
   count.textContent = `×${formatNumber(item.qty)}`;
   element.append(count);
   element.title = `${item.name} · ${item.user}`;
@@ -197,21 +205,22 @@ function arrangeVisibleOrnaments() {
 
   const spreadSlots = SPREAD_SLOT_ORDER.filter(index => remaining.has(index));
   regular.forEach((item, index) => { item.slot = spreadSlots[index]; });
-  visible.forEach(draw);
+  visible.forEach(item => { if (!item.pendingReveal) draw(item); });
 }
 
-function applyGift(event) {
-  if (!event || event.type !== "gift" || event.final === false) return;
-  if (event.id && state.seen.has(event.id)) return;
+function applyGift(event, { deferVisual = false } = {}) {
+  if (!event || event.type !== "gift" || event.final === false) return null;
+  if (event.id && state.seen.has(event.id)) return null;
   const unit = Number(event.diamonds);
   const quantity = Number(event.quantity ?? 1);
-  if (!Number.isSafeInteger(unit) || unit < 1 || !Number.isSafeInteger(quantity) || quantity < 1) return;
-  if (!Number.isSafeInteger(state.total + unit * quantity)) return;
+  if (!Number.isSafeInteger(unit) || unit < 1 || !Number.isSafeInteger(quantity) || quantity < 1) return null;
+  if (!Number.isSafeInteger(state.total + unit * quantity)) return null;
 
   const key = String(event.giftId || event.giftName || "gift");
   const previousLit = Math.floor(state.total / state.step);
   state.total += unit * quantity;
   let item = state.items.find(entry => entry.key === key);
+  const created = !item;
   let arrange = false;
   if (!item) {
     const usedSlots = new Set(state.items.map(entry => entry.slot));
@@ -225,9 +234,10 @@ function applyGift(event) {
       }
     }
     item = {
-      key, slot, unit, qty: 0,
+      key, giftId: String(event.giftId || ""), slot, unit, qty: 0,
       name: String(event.giftName || key), emoji: event.emoji,
       image: event.image, user: String(event.user || "Visitante"),
+      pendingReveal: Boolean(deferVisual && slot >= 0),
     };
     state.items.push(item);
     arrange = item.slot >= 0;
@@ -244,6 +254,23 @@ function applyGift(event) {
   render();
   if (previousLit < 24 && Math.floor(state.total / state.step) >= 24) notify("✦ Árvore totalmente iluminada!");
   else notify(`${item.user} · ${item.name} ×${quantity}`);
+  return { item, created, visible: item.slot >= 0, deferred: Boolean(item.pendingReveal) };
+}
+
+function setGiftImage(event) {
+  if (!event || event.type !== "gift_image") return false;
+  const giftId = String(event.giftId || "");
+  const giftName = String(event.giftName || "");
+  const image = String(event.image || "");
+  if (!/^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image)) return false;
+  const item = state.items.find(entry => giftId
+    ? String(entry.giftId || "") === giftId || entry.key === giftId
+    : String(entry.name || "") === giftName);
+  if (!item) return false;
+  item.image = image;
+  window.TikPlaySleigh?.updateGiftImage(item.key, image);
+  draw(item);
+  return true;
 }
 
 function giftImagePath(value) {
@@ -297,14 +324,56 @@ async function showDemo() {
 }
 
 function dispatchGift(event) {
-  applyGift(event);
+  const totalValue = Math.max(0, Number(event?.diamonds) || 0) * Math.max(1, Number(event?.quantity) || 1);
+  const eligibleForSleigh = Boolean(event?.id) && totalValue >= state.sleighMinimum;
+  const result = applyGift(event, { deferVisual: eligibleForSleigh });
+  if (result && eligibleForSleigh && result.visible) window.TikPlaySleigh?.enqueue(event, result);
   channel?.postMessage(event);
+  return result;
 }
 
 function setDiamondsPerLight(value) {
   state.step = Math.max(1, Math.floor(Number(value) || 500));
   if ($("step")) $("step").value = String(state.step);
   render();
+}
+
+function setSleighMinimum(value) {
+  state.sleighMinimum = Math.max(1, Math.min(1000000, Math.floor(Number(value) || DEFAULT_SLEIGH_MINIMUM)));
+  return state.sleighMinimum;
+}
+
+function getGiftTarget(key) {
+  const item = state?.items.find(entry => entry.key === String(key));
+  const widget = $("ornaments")?.closest(".widget");
+  if (!item || item.slot < 0 || !widget) return null;
+  const element = [...($("ornaments")?.children || [])].find(child => child.dataset.key === item.key);
+  if (element && !item.pendingReveal) {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  const rect = widget.getBoundingClientRect();
+  const [x, y] = ornamentSlots[item.slot];
+  const size = rect.width * (item.unit >= 1000 ? 0.15 : 0.12);
+  return {
+    x: rect.left + (x / 340) * rect.width,
+    y: rect.top + ((y + ORNAMENT_VERTICAL_OFFSET) / 410) * rect.height + size * 0.4,
+  };
+}
+
+function revealGift(key) {
+  const item = state?.items.find(entry => entry.key === String(key));
+  if (!item) return false;
+  item.pendingReveal = false;
+  arrangeVisibleOrnaments();
+  return item.slot >= 0;
+}
+
+function pulseGift(key) {
+  const item = state?.items.find(entry => entry.key === String(key));
+  if (!item || item.slot < 0) return false;
+  draw(item);
+  return true;
 }
 
 const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tikplay-diamond-tree") : null;
@@ -371,12 +440,19 @@ if (channel) {
 
 window.TikPlayChristmas = {
   event: dispatchGift,
+  setGiftImage,
   reset,
   setDiamondsPerLight,
-  restore(snapshot, step) {
+  setSleighMinimum,
+  getGiftTarget,
+  revealGift,
+  pulseGift,
+  restore(snapshot, step, sleighMinimum = DEFAULT_SLEIGH_MINIMUM) {
+    window.TikPlaySleigh?.clear();
     state = {
       total: Math.max(0, Number(snapshot?.total_diamonds) || 0),
       step: Math.max(1, Number(step) || 500),
+      sleighMinimum: Math.max(1, Math.min(1000000, Math.floor(Number(sleighMinimum) || DEFAULT_SLEIGH_MINIMUM))),
       items: (Array.isArray(snapshot?.gifts) ? snapshot.gifts : []).map(gift => ({
         key: String(gift.key || gift.gift_id || gift.name || ""),
         giftId: String(gift.gift_id || ""),

@@ -843,9 +843,11 @@ function handleDaemonMessage(msg) {
             code: "DIAMOND_TREE_LIVE_RESET", message: "Árvore dos Presentes iniciada para a live.",
             details: { room_id: String(p.room_id || ""), cause: p.new_live === true ? "new_live" : "room_changed" },
           });
+          const treeSettings = db.getDiamondTreeSettings(tenant.id);
           broadcastOverlayEvent(tenant, {
             type: "diamond_tree_reset",
-            diamonds_per_light: db.getDiamondTreeSettings(tenant.id).diamonds_per_light,
+            diamonds_per_light: treeSettings.diamonds_per_light,
+            sleigh_min_diamonds: treeSettings.sleigh_min_diamonds,
           });
         }
         interactions.openSession(tenant, p);
@@ -954,6 +956,11 @@ function handleDaemonMessage(msg) {
       }
       if (gameMsg.type === "duelo_state") {
         tenant.dueloState = gameMsg;
+      }
+      if (gameMsg.type === "gift_image_cached") {
+        const imageUpdate = diamondTree.applyCapturedGiftImage(tenant, gameMsg, GIFT_IMAGES_DIR);
+        if (imageUpdate) broadcastOverlayEvent(tenant, imageUpdate);
+        return;
       }
       if (gameMsg.type === "gift_event") {
         const roomId = String(gameMsg.room_id || tenant.currentRoomId || "");

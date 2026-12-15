@@ -710,6 +710,7 @@ CREATE TABLE IF NOT EXISTS overlay_public_credentials (
 CREATE TABLE IF NOT EXISTS diamond_tree_state (
   tenant_id INTEGER PRIMARY KEY,
   diamonds_per_light INTEGER NOT NULL DEFAULT 500,
+  sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500,
   room_id TEXT NOT NULL DEFAULT '',
   total_diamonds INTEGER NOT NULL DEFAULT 0,
   gifts_json TEXT NOT NULL DEFAULT '[]',
@@ -717,6 +718,8 @@ CREATE TABLE IF NOT EXISTS diamond_tree_state (
   updated_at INTEGER NOT NULL DEFAULT 0
 );
 `);
+
+try { db.exec("ALTER TABLE diamond_tree_state ADD COLUMN sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500"); } catch {}
 
 const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 

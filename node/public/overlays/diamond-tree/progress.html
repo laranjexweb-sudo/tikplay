@@ -14,7 +14,7 @@
       left: 50%;
       bottom: 8%;
       width: min(900px, 90vw);
-      padding: 18px 24px 20px;
+      padding: 12px 20px 13px;
       transform: translateX(-50%);
       border: 1px solid rgba(241, 202, 117, .78);
       border-radius: 20px;
@@ -23,7 +23,7 @@
       text-align: center;
     }
     .headline {
-      margin: 0 0 13px;
+      margin: 0 0 8px;
       color: #fff3c9;
       font-size: clamp(17px, 2.4vw, 28px);
       font-weight: 900;
@@ -31,7 +31,7 @@
       line-height: 1.2;
       text-shadow: 0 2px 10px rgba(255, 190, 64, .34);
     }
-    .progress-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+    .progress-row { display: block; }
     .track {
       height: 18px;
       overflow: hidden;
@@ -48,14 +48,12 @@
       box-shadow: 0 0 16px rgba(193, 231, 103, .55);
       transition: width .7s cubic-bezier(.2,.75,.25,1);
     }
-    .percent { min-width: 76px; color: #ffe19a; font-size: clamp(20px, 3vw, 30px); font-weight: 900; line-height: 1; text-shadow: 0 2px 8px #0009; }
-    .details { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #d7dfcf; font-size: 12px; font-weight: 700; }
+    .details { display: flex; justify-content: center; gap: 12px; margin-top: 7px; color: #fff0bf; font-size: clamp(16px, 2vw, 22px); font-weight: 900; line-height: 1.1; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
     @media (max-width: 520px) {
-      .progress-widget { bottom: 5%; width: 94vw; padding: 15px 16px 16px; border-radius: 16px; }
+      .progress-widget { bottom: 5%; width: 94vw; padding: 10px 14px 11px; border-radius: 16px; }
       .headline { font-size: 16px; letter-spacing: .045em; }
       .track { height: 15px; }
-      .percent { min-width: 62px; }
-      .details { font-size: 10px; }
+      .details { margin-top: 6px; font-size: 16px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
@@ -67,10 +65,9 @@
       <div class="track" role="progressbar" aria-label="Árvore iluminada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="fill" id="treeProgressFill"></div>
       </div>
-      <strong class="percent" id="treeProgressPercent">0%</strong>
     </div>
-    <div class="details"><span id="treeProgressDiamonds">0 diamantes</span><span id="treeProgressLights">0/24 luzes</span></div>
+    <div class="details"><span id="treeProgressDiamonds">0 / 0 diamantes</span></div>
   </main>
-  <script src="/overlays/diamond-tree/progress.js?v=20261215-v2"></script>
+  <script src="/overlays/diamond-tree/progress.js?v=20261215-v9"></script>
 </body>
 </html>

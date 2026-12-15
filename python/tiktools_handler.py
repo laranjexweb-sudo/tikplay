@@ -4,6 +4,7 @@ import time
 
 import httpx
 import websockets
+from live_gift_images import cache_remote_gift_image
 
 
 API_BASE = "https://api.tik.tools"
@@ -76,6 +77,8 @@ class TikToolsHandler:
         self._pending_gifts = {}
         self._emitted_gifts = {}
         self._gift_flush_task = None
+        self.on_gift_image_cb = None
+        self._gift_image_tasks = {}
 
     def log(self, text: str):
         if self.log_cb:
@@ -193,6 +196,23 @@ class TikToolsHandler:
         mid = (data or {}).get("msgId") or (data or {}).get("messageId") or (event or {}).get("msgId")
         return (str(rid) if rid else None, str(mid) if mid else None)
 
+    @staticmethod
+    def _gift_image_url(data):
+        for key in ("giftImageUrl", "gift_image_url", "giftImage", "gift_image", "giftPicture", "giftPictureUrl", "giftIcon", "gift_icon", "image", "icon"):
+            value = (data or {}).get(key)
+            if isinstance(value, str) and value.startswith("https://"):
+                return value
+            if isinstance(value, dict):
+                candidates = value.get("url_list") or value.get("urlList") or [value.get("url")]
+                for candidate in candidates:
+                    if isinstance(candidate, str) and candidate.startswith("https://"):
+                        return candidate
+            if isinstance(value, list):
+                for candidate in value:
+                    if isinstance(candidate, str) and candidate.startswith("https://"):
+                        return candidate
+        return ""
+
     async def _handle_event(self, event: dict):
         etype = event.get("event", "")
         if etype == "roomInfo":
@@ -217,6 +237,7 @@ class TikToolsHandler:
         elif etype == "gift":
             gift_name = data.get("giftName", "")
             gift_id = str(data.get("giftId") or "")
+            gift_image_url = self._gift_image_url(data)
             diamond_count = int(data.get("diamondCount") or 0)
             repeat_count = max(1, int(data.get("repeatCount") or 1))
             repeat_end = bool(data.get("repeatEnd", True))
@@ -228,7 +249,7 @@ class TikToolsHandler:
             # para nao perder gifts caso o frame final se perca (queda/reconexao).
             if repeat_end:
                 self._pending_gifts.pop(key, None)
-                await self._emit_gift(user, gift_name, diamond_count, repeat_count, key, gift_id, room_id, event_id)
+                await self._emit_gift(user, gift_name, diamond_count, repeat_count, key, gift_id, room_id, event_id, gift_image_url)
             else:
                 prev = self._pending_gifts.get(key)
                 if prev is None:
@@ -240,6 +261,7 @@ class TikToolsHandler:
                         "repeat_count": repeat_count,
                         "room_id": room_id,
                         "event_id": event_id,
+                        "gift_image_url": gift_image_url,
                         "ts": time.time(),
                     }
                 else:
@@ -247,6 +269,7 @@ class TikToolsHandler:
                     prev["diamond_count"] = diamond_count
                     prev["room_id"] = room_id or prev.get("room_id")
                     prev["event_id"] = event_id or prev.get("event_id")
+                    prev["gift_image_url"] = gift_image_url or prev.get("gift_image_url")
                     prev["ts"] = time.time()
 
         elif etype in ("share", "social_share"):
@@ -281,7 +304,7 @@ class TikToolsHandler:
                     event_id=event_id,
                 )
 
-    async def _emit_gift(self, user, gift_name, diamond_count, repeat_count, key, gift_id="", room_id=None, event_id=None):
+    async def _emit_gift(self, user, gift_name, diamond_count, repeat_count, key, gift_id="", room_id=None, event_id=None, gift_image_url=""):
         now = time.time()
         self._emitted_gifts = {k: v for k, v in self._emitted_gifts.items() if now - v <= 12}
         if key in self._emitted_gifts:
@@ -300,6 +323,46 @@ class TikToolsHandler:
                 room_id=room_id or self._room_id,
                 event_id=event_id,
             )
+            self._capture_gift_image(gift_id, gift_name, gift_image_url, room_id or self._room_id)
+
+    def _capture_gift_image(self, gift_id, gift_name, image_url, room_id):
+        if not self.on_gift_image_cb or not image_url or not gift_id:
+            return
+        gift_id = str(gift_id)
+        pending = self._gift_image_tasks.get(gift_id)
+        if pending and not pending.done():
+            return
+        task = asyncio.create_task(self._cache_gift_image(gift_id, gift_name, image_url, room_id))
+        self._gift_image_tasks[gift_id] = task
+
+        def discard(done):
+            if self._gift_image_tasks.get(gift_id) is done:
+                self._gift_image_tasks.pop(gift_id, None)
+
+        task.add_done_callback(discard)
+
+    async def _cache_gift_image(self, gift_id, gift_name, image_url, room_id):
+        try:
+            filename = await cache_remote_gift_image(gift_id, image_url, owner_key=self.username)
+            if filename and self.on_gift_image_cb:
+                await self.on_gift_image_cb(
+                    gift_id=gift_id,
+                    gift_name=gift_name,
+                    image_file=filename,
+                    room_id=str(room_id or ""),
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            self.log({
+                "text": "Não foi possível guardar a imagem de um presente da live.",
+                "category": "diagnostic",
+                "level": "warning",
+                "event": "gift.image.capture.failed",
+                "source": "python",
+                "code": "GIFT_IMAGE_CAPTURE_FAILED",
+                "details": {"gift_id": str(gift_id)[:40], "error_type": type(exc).__name__},
+            })
 
     async def _flush_pending_gifts(self):
         while True:
@@ -318,6 +381,7 @@ class TikToolsHandler:
                         entry.get("gift_id", "") or "",
                         entry.get("room_id"),
                         entry.get("event_id"),
+                        entry.get("gift_image_url", ""),
                     )
 
     async def _connect(self):
