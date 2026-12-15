@@ -2,9 +2,9 @@ const {
   OVERLAY_IDS, hashCredential, encryptCredential, decryptCredential, createCredential,
 } = require("../lib/public-overlays");
 
-module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant }) {
+module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant, diamondTree }) {
   function credentialForTenant(tenantId) {
-    const record = db.getOverlayCredentialByTenant(tenantId);
+    let record = db.getOverlayCredentialByTenant(tenantId);
     if (record) {
       try { return { record, token: decryptCredential(record.token_ciphertext) }; }
       catch { throw new Error("Não foi possível recuperar os links salvos. A chave de cifragem mudou; renove os links para continuar."); }
@@ -76,6 +76,12 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
       payload = { success: true, layout: db.getLikesOverlayLayout(user.id, "v3") };
     } else if (overlayId === "presenter-level") {
       payload = { success: true, layout: db.getPresenterLevelOverlayLayout(user.id) };
+    } else if (overlayId === "presenter-level-v2") {
+      payload = { success: true, layout: db.getPresenterLevelV2OverlayLayout(user.id) };
+    } else if (overlayId === "diamond-tree" || overlayId === "diamond-tree-progress") {
+      const activeRoom = tenant.sessionStarted ? String(tenant.currentRoomId || "") : "";
+      const snapshot = diamondTree.snapshot(tenant, activeRoom);
+      payload = { success: true, settings: snapshot.settings, state: snapshot.state };
     } else {
       const vertical = overlayId === "gifts-v4";
       const roomId = String(tenant.currentRoomId || "");

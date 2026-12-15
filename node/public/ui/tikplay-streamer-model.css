@@ -159,6 +159,7 @@ body.tp-panel-streamer input[type=file].form-control { min-height:0; padding:var
 .tp-panel-streamer .tp-overlay-card > p { font-size: 12px; line-height: 1.7; }
 .tp-panel-streamer .tp-overlay-preview { width: 100%; max-width: none; height: 280px; display: grid; place-items: center; padding: 18px; margin: 12px 0 18px; background: #070c12; border: 1px solid rgba(255,255,255,.045); border-radius: 14px; }
 .tp-panel-streamer .tp-overlay-preview iframe { max-width: 400px; }
+.tp-panel-streamer .tp-presenter-level-card .tp-overlay-preview iframe { max-width: none; }
 .tp-panel-streamer .tp-overlay-card > .d-flex { margin-top: 0; }
 .tp-panel-streamer .tp-overlay-row .tp-overlay-card > .d-flex > .btn-primary { min-height: 42px; margin: 0; padding: 0 16px; border: 1px solid transparent; border-radius: 12px; background: var(--tp-streamer-action); color: #00111a; font: 700 12px var(--tp-font-ui); box-shadow: none; transform: none; transition: filter .2s ease,background .2s ease; }
 .tp-panel-streamer .tp-overlay-row .tp-overlay-card > .d-flex > .btn-primary:hover:not(:disabled) { filter: brightness(1.08); box-shadow: none; transform: none; }

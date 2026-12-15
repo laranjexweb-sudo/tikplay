@@ -16,6 +16,7 @@ const wordCatalogGiftsDb = require("./db/word-catalog-gifts")({ db, normalizeCat
 const gamesStateDb = require("./db/games-state")(db);
 const soundLibraryDb = require("./db/sound-library")(db);
 const publicOverlaysDb = require("./db/public-overlays")(db);
+const diamondTreeDb = require("./db/diamond-tree")(db);
 
 const DEFAULT_SETTINGS = {
   apenas_seguidores: false,
@@ -102,6 +103,9 @@ try {
 } catch {}
 try {
   db.exec("ALTER TABLE tenant_settings ADD COLUMN presenter_level_overlay_layout TEXT DEFAULT '{\"x\":50,\"y\":50,\"scale\":1}'");
+} catch {}
+try {
+  db.exec("ALTER TABLE tenant_settings ADD COLUMN presenter_level_v2_overlay_layout TEXT DEFAULT '{\"x\":50,\"y\":50,\"scale\":1}'");
 } catch {}
 try {
   db.exec("ALTER TABLE tenant_settings ADD COLUMN gift_ranking_overlay_layout TEXT DEFAULT NULL");
@@ -345,6 +349,7 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
   likes_overlay_layout TEXT DEFAULT '{"x":0,"y":0,"scale":1,"count":5}',
   likes_overlay_v2_layout TEXT DEFAULT '{"x":0,"y":0,"scale":1,"count":5}',
   presenter_level_overlay_layout TEXT DEFAULT '{"x":50,"y":50,"scale":1}',
+  presenter_level_v2_overlay_layout TEXT DEFAULT '{"x":50,"y":50,"scale":1}',
   gift_ranking_overlay_layout TEXT DEFAULT NULL,
   gift_ranking_vertical_overlay_layout TEXT DEFAULT NULL
 );
@@ -702,6 +707,15 @@ CREATE TABLE IF NOT EXISTS overlay_public_credentials (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS diamond_tree_state (
+  tenant_id INTEGER PRIMARY KEY,
+  diamonds_per_light INTEGER NOT NULL DEFAULT 500,
+  room_id TEXT NOT NULL DEFAULT '',
+  total_diamonds INTEGER NOT NULL DEFAULT 0,
+  gifts_json TEXT NOT NULL DEFAULT '[]',
+  event_ids_json TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL DEFAULT 0
+);
 `);
 
 const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -953,6 +967,7 @@ supportDb.seedSupportData();
 soundLibraryDb.seedSoundLibraryAssets(require("./lib/sound-library").SEED_ASSETS);
 
 module.exports = {
+  ...diamondTreeDb,
   ...soundLibraryDb,
   ...publicOverlaysDb,
   ...gamesStateDb,

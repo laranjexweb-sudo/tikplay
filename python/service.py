@@ -840,6 +840,8 @@ class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixi
             "gift_id": str(gift_id or ""),
             "diamond_count": int(diamond_count or 0),
             "repeat_count": repeat_count,
+            "event_id": str(event_id or ""),
+            "room_id": str(room_id or ""),
         })
         # Relatório: valor = diamantes totais do envio.
         self._emit_interaction(

@@ -16,6 +16,7 @@ module.exports = function createOverlaysLayoutDb(db) {
     animation: "float", heart_colors: ["#ff4d6d"],
   });
   const DEFAULT_PRESENTER_LEVEL_OVERLAY_LAYOUT = Object.freeze({ x: 50, y: 50, scale: 1 });
+  const DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT = Object.freeze({ x: 50, y: 50, scale: 1 });
   const DEFAULT_GIFT_RANKING_OVERLAY_LAYOUT = Object.freeze({ x: 0, y: 0, scale: 1, count: 10 });
   const DEFAULT_GIFT_RANKING_VERTICAL_OVERLAY_LAYOUT = Object.freeze({ x: 0, y: 0, scale: 1 });
 
@@ -104,6 +105,22 @@ module.exports = function createOverlaysLayoutDb(db) {
     db.prepare(`
       INSERT INTO tenant_settings (tenant_id, presenter_level_overlay_layout) VALUES (?, ?)
       ON CONFLICT(tenant_id) DO UPDATE SET presenter_level_overlay_layout=excluded.presenter_level_overlay_layout
+    `).run(tenantId, JSON.stringify(normalized));
+    return normalized;
+  }
+
+  function getPresenterLevelV2OverlayLayout(tenantId) {
+    const row = db.prepare("SELECT presenter_level_v2_overlay_layout AS layout_json FROM tenant_settings WHERE tenant_id = ?").get(tenantId);
+    if (!row || !row.layout_json) return { ...DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT };
+    try { return normalizePresenterLevelOverlayLayout(JSON.parse(row.layout_json)); } catch {}
+    return { ...DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT };
+  }
+
+  function savePresenterLevelV2OverlayLayout(tenantId, layout) {
+    const normalized = normalizePresenterLevelOverlayLayout(layout, true);
+    db.prepare(`
+      INSERT INTO tenant_settings (tenant_id, presenter_level_v2_overlay_layout) VALUES (?, ?)
+      ON CONFLICT(tenant_id) DO UPDATE SET presenter_level_v2_overlay_layout=excluded.presenter_level_v2_overlay_layout
     `).run(tenantId, JSON.stringify(normalized));
     return normalized;
   }
@@ -215,6 +232,9 @@ module.exports = function createOverlaysLayoutDb(db) {
     saveGiftRankingVerticalOverlayLayout,
     getPresenterLevelOverlayLayout,
     savePresenterLevelOverlayLayout,
+    DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT,
+    getPresenterLevelV2OverlayLayout,
+    savePresenterLevelV2OverlayLayout,
     getLikesOverlayLayout,
     saveLikesOverlayLayout,
   };

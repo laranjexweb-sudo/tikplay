@@ -1,0 +1,79 @@
+.light-wire {
+  fill: none;
+  stroke: #d8c37c;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .82;
+  filter: drop-shadow(0 0 2px #f2d78a66);
+}
+
+.bulb {
+  opacity: .96;
+  transition: opacity .25s ease;
+}
+
+.bulb .bulb-halo {
+  fill: var(--bulb-color);
+  opacity: 0;
+  filter: blur(2.5px);
+  transition: opacity .3s ease, filter .3s ease;
+}
+
+.bulb .bulb-glass {
+  fill: #657267;
+  stroke: #c4c9ad;
+  stroke-width: 1.15;
+  opacity: .72;
+  filter: none;
+  transition: fill .35s ease, filter .35s ease;
+}
+
+.bulb .bulb-base {
+  fill: none;
+  stroke: #d4bd78;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+
+.bulb .bulb-highlight {
+  fill: none;
+  stroke: #fffef0;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: .7;
+}
+
+.bulb.on {
+  animation: bulbFlicker 2.4s ease-in-out infinite;
+}
+
+.bulb.on .bulb-halo {
+  opacity: .95;
+  filter: blur(2px) drop-shadow(0 0 7px var(--bulb-color));
+}
+
+.bulb.on .bulb-glass {
+  fill: var(--bulb-color);
+  stroke: #fff8d7;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--bulb-color)) drop-shadow(0 0 7px var(--bulb-color));
+}
+
+.bulb.on .bulb-base {
+  stroke: #fff1ad;
+}
+
+.bulb.on .bulb-highlight {
+  opacity: 1;
+}
+
+@keyframes bulbFlicker {
+  0%, 100% { opacity: 1; }
+  48% { opacity: .88; }
+  52% { opacity: .98; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .bulb * { animation: none !important; transition: none !important; }
+}

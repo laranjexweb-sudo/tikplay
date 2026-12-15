@@ -7,6 +7,9 @@ const OVERLAY_IDS = Object.freeze({
   "gifts-v3": "/overlays/gifts/v3/overlay.html",
   "gifts-v4": "/overlays/gifts/v4/overlay.html",
   "presenter-level": "/overlays/presenter-level/overlay.html",
+  "presenter-level-v2": "/overlays/presenter-level/overlay-new.html",
+  "diamond-tree": "/overlays/diamond-tree/overlay.html",
+  "diamond-tree-progress": "/overlays/diamond-tree/progress.html",
 });
 
 function encryptionKey() {
@@ -71,11 +74,38 @@ function publicOverlayPayload(overlayId, message = {}) {
       return { type, event: { ...publicViewer(item), gift_name: String(item.gift_name || item.gift || "Presente").slice(0, 100), count: Math.max(1, Number(item.count || item.repeat_count) || 1), value: Math.max(0, Number(item.value || item.diamond_count) || 0) } };
     }
   }
-  if (overlayId === "presenter-level") {
-    if (type === "presenter_level_layout") return { type, layout: message.layout };
+  if (["presenter-level", "presenter-level-v2"].includes(overlayId)) {
+    const layoutType = overlayId === "presenter-level-v2" ? "presenter_level_v2_layout" : "presenter_level_layout";
+    if (type === layoutType) return { type, layout: message.layout };
     if (type === "level_up" && ["gifter", "fanclub"].includes(message.axis)) return {
       type, axis: message.axis, before: Number(message.before) || 0, after: Number(message.after) || 0,
       ...publicViewer(message),
+    };
+  }
+  if (["diamond-tree", "diamond-tree-progress"].includes(overlayId) && type === "diamond_tree_reset") {
+    return {
+      type: "reset",
+      diamonds_per_light: Math.max(1, Math.floor(Number(message.diamonds_per_light) || 500)),
+    };
+  }
+  if (["diamond-tree", "diamond-tree-progress"].includes(overlayId) && type === "diamond_tree_settings") {
+    return {
+      type: "settings",
+      diamonds_per_light: Math.max(1, Math.floor(Number(message.diamonds_per_light) || 500)),
+    };
+  }
+  if (["diamond-tree", "diamond-tree-progress"].includes(overlayId) && type === "gift_event") {
+    const viewer = publicViewer(message);
+    const image = String(message.image || "");
+    return {
+      type: "gift",
+      id: String(message.event_id || "").slice(0, 200),
+      giftId: String(message.gift_id || "").slice(0, 80),
+      giftName: String(message.gift || message.gift_name || "Presente").slice(0, 100),
+      user: viewer.nickname || viewer.user || "Visitante",
+      diamonds: Math.max(0, Math.floor(Number(message.diamond_count) || 0)),
+      quantity: Math.max(1, Math.floor(Number(message.repeat_count) || 1)),
+      image: /^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image) ? image : "",
     };
   }
   return null;

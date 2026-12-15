@@ -11,6 +11,8 @@ const { spawn } = require("child_process");
 const multer = require("multer");
 
 const db = require("./db");
+const { createDiamondTreeService } = require("./lib/diamond-tree");
+const diamondTree = createDiamondTreeService(db);
 const auth = require("./auth");
 const corda = require("./lib/corda");
 const contextoPublic = require("./routes/contexto");
@@ -834,6 +836,18 @@ function handleDaemonMessage(msg) {
         const entriesBefore = tenant.likesByUser instanceof Map ? tenant.likesByUser.size : 0;
         const restoredState = tenant.likesStateRestored === true;
         if (p.room_id) tenant.currentRoomId = String(p.room_id);
+        const treeReset = diamondTree.onLiveSessionStart(tenant, p);
+        if (treeReset.reset) {
+          logStructuredEvent(tenant, {
+            category: "game", level: "info", event: "diamond_tree.live.reset",
+            code: "DIAMOND_TREE_LIVE_RESET", message: "Árvore dos Presentes iniciada para a live.",
+            details: { room_id: String(p.room_id || ""), cause: p.new_live === true ? "new_live" : "room_changed" },
+          });
+          broadcastOverlayEvent(tenant, {
+            type: "diamond_tree_reset",
+            diamonds_per_light: db.getDiamondTreeSettings(tenant.id).diamonds_per_light,
+          });
+        }
         interactions.openSession(tenant, p);
         const rankingReset = liveLikesState.ensureRoomState(tenant, p.room_id, p.new_live === true);
         if (rankingReset) {
@@ -940,6 +954,13 @@ function handleDaemonMessage(msg) {
       }
       if (gameMsg.type === "duelo_state") {
         tenant.dueloState = gameMsg;
+      }
+      if (gameMsg.type === "gift_event") {
+        const roomId = String(gameMsg.room_id || tenant.currentRoomId || "");
+        const image = diamondTreeGiftImage(gameMsg.gift_id, gameMsg.gift || gameMsg.gift_name);
+        gameMsg = { ...gameMsg, room_id: roomId, image };
+        diamondTree.applyGift(tenant, gameMsg, image);
+        broadcastOverlayEvent(tenant, gameMsg);
       }
       if (gameMsg.type === "likes_ranking" && tenant.currentRoomId) {
         // Snapshots do daemon atualizam os demais metadados, mas não substituem
@@ -1070,6 +1091,30 @@ function readGiftImageMap() {
   } catch { return map; }
 }
 
+let diamondTreeImageMapCache = { loaded_at: 0, map: {}, names: new Map() };
+function normalizeDiamondTreeGiftName(value) {
+  return String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
+function diamondTreeGiftImage(giftId, giftName) {
+  if (Date.now() - diamondTreeImageMapCache.loaded_at > 60000) {
+    const map = readGiftImageMap();
+    const names = new Map(Object.entries(map).map(([key, value]) => [normalizeDiamondTreeGiftName(key), value]));
+    diamondTreeImageMapCache = { loaded_at: Date.now(), map, names };
+  }
+  let mapped = diamondTreeImageMapCache.map[String(giftId || "")]
+    || diamondTreeImageMapCache.map[String(giftName || "")]
+    || diamondTreeImageMapCache.names.get(normalizeDiamondTreeGiftName(giftName));
+  if (!mapped) {
+    try {
+      mapped = db.getGiftById(giftId)?.icon_local || db.getGiftByName(giftName)?.icon_local || "";
+    } catch {}
+  }
+  const filename = path.basename(String(mapped || ""));
+  return /^[a-zA-Z0-9_.-]{1,120}$/.test(filename) && filename !== "." && filename !== ".."
+    ? `/gift-images/${filename}` : "";
+}
+
 function readTenantGiftConfig(tenantId) {
   return db.getTenantGiftConfig(tenantId);
 }
@@ -1155,7 +1200,8 @@ setInterval(() => {
 
 // ---------------- Layout da sobreposição de ranking de curtidas ----------------
 require("./routes/overlays-layout")(app, { db, auth, getTenant, broadcastToClients, logStructuredEvent });
-publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant });
+require("./routes/diamond-tree")(app, { db, auth, getTenant, logStructuredEvent, broadcastOverlayEvent });
+publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree });
 
 // ---------------- TTS (voz do servidor) ----------------
 

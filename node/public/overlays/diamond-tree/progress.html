@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>TikPlay | Progresso da Árvore de Natal</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+    body { color: #fff8e8; font-family: Inter, system-ui, sans-serif; }
+    .progress-widget {
+      position: absolute;
+      left: 50%;
+      bottom: 8%;
+      width: min(900px, 90vw);
+      padding: 18px 24px 20px;
+      transform: translateX(-50%);
+      border: 1px solid rgba(241, 202, 117, .78);
+      border-radius: 20px;
+      background: linear-gradient(110deg, rgba(9, 25, 19, .94), rgba(31, 54, 38, .91) 55%, rgba(9, 25, 19, .94));
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .38), inset 0 0 28px rgba(243, 196, 94, .08);
+      text-align: center;
+    }
+    .headline {
+      margin: 0 0 13px;
+      color: #fff3c9;
+      font-size: clamp(17px, 2.4vw, 28px);
+      font-weight: 900;
+      letter-spacing: .09em;
+      line-height: 1.2;
+      text-shadow: 0 2px 10px rgba(255, 190, 64, .34);
+    }
+    .progress-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+    .track {
+      height: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 239, 192, .38);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .44);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, .44);
+    }
+    .fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2e9e55, #9dd45e 58%, #f4d06f);
+      box-shadow: 0 0 16px rgba(193, 231, 103, .55);
+      transition: width .7s cubic-bezier(.2,.75,.25,1);
+    }
+    .percent { min-width: 76px; color: #ffe19a; font-size: clamp(20px, 3vw, 30px); font-weight: 900; line-height: 1; text-shadow: 0 2px 8px #0009; }
+    .details { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: #d7dfcf; font-size: 12px; font-weight: 700; }
+    @media (max-width: 520px) {
+      .progress-widget { bottom: 5%; width: 94vw; padding: 15px 16px 16px; border-radius: 16px; }
+      .headline { font-size: 16px; letter-spacing: .045em; }
+      .track { height: 15px; }
+      .percent { min-width: 62px; }
+      .details { font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="progress-widget" role="status" aria-live="polite" aria-label="Progresso da Árvore de Natal">
+    <h1 class="headline">ILUMINE MINHA ÁRVORE DE NATAL!</h1>
+    <div class="progress-row">
+      <div class="track" role="progressbar" aria-label="Árvore iluminada" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="fill" id="treeProgressFill"></div>
+      </div>
+      <strong class="percent" id="treeProgressPercent">0%</strong>
+    </div>
+    <div class="details"><span id="treeProgressDiamonds">0 diamantes</span><span id="treeProgressLights">0/24 luzes</span></div>
+  </main>
+  <script src="/overlays/diamond-tree/progress.js?v=20261215-v2"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.tp-diamond-tree-row { align-items: stretch; }
+.tp-diamond-tree-card .tp-diamond-tree-preview { height: 280px; padding: 0; position: relative; }
+.tp-diamond-tree-card .tp-diamond-tree-preview iframe { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; border: 0; pointer-events: none; }
+.tp-diamond-tree-settings { gap: 10px; }
+.tp-diamond-tree-settings > label { margin: 0; color: var(--tp-text-muted); font-size: 12px; font-weight: 700; }
+.tp-diamond-tree-setting-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.tp-diamond-tree-setting-input input { min-width: 0; }
+.tp-diamond-tree-setting-input span { color: var(--tp-text-muted); font-size: 11px; white-space: nowrap; }
+.tp-diamond-tree-settings [role="status"],.tp-diamond-tree-card [role="status"] { min-height: 1.3em; font-size: 11px; }
+@media (max-width: 850px) { .tp-diamond-tree-row { grid-template-columns: minmax(0, 1fr); } }

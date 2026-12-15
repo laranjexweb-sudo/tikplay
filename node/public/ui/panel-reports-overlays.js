@@ -53,6 +53,7 @@ document.getElementById('reportExport').addEventListener('click',exportReportCsv
 document.getElementById('reportExport').addEventListener('click',()=>{document.querySelector('.tp-report-export-menu').open=false;});
 
 const presenterLevelPreviewFrames=[...document.querySelectorAll('.tp-presenter-level-preview-frame')];
+const presenterLevelV2PreviewFrames=[...document.querySelectorAll('.tp-presenter-level-v2-preview-frame')];
 
 const presenterLevelDefaults={x:50,y:50,scale:1};
 const presenterLevelLayout={...presenterLevelDefaults};
@@ -105,6 +106,87 @@ async function loadPresenterLevelLayout(){
     status.textContent='Ajustes indisponíveis. Verifique a conexão com o servidor.';
   }
 }
+const presenterLevelV2Defaults={x:50,y:50,scale:1};
+const presenterLevelV2Layout={...presenterLevelV2Defaults};
+let presenterLevelV2LayoutReady=false;
+let presenterLevelV2LayoutTimer=0;
+let presenterLevelV2LayoutRevision=0;
+let presenterLevelV2SaveQueue=Promise.resolve();
+function paintPresenterLevelV2Layout(){
+  const panel=document.querySelector('[data-presenter-level-v2-controls]');
+  if(!panel)return;
+  const readout=panel.querySelector('[data-presenter-v2-readout]');
+  if(readout)readout.textContent=`X: ${presenterLevelV2Layout.x}% · Y: ${presenterLevelV2Layout.y}% · Escala: ${Math.round(presenterLevelV2Layout.scale*100)}%`;
+  presenterLevelV2PreviewFrames.forEach(frame=>frame.contentWindow?.postMessage({type:'presenter-level-v2-layout',layout:{...presenterLevelV2Layout}},location.origin));
+}
+function setPresenterLevelV2Layout(next,save=true){
+  presenterLevelV2Layout.x=Math.round(Math.max(0,Math.min(100,Number(next.x)||0)));
+  presenterLevelV2Layout.y=Math.round(Math.max(0,Math.min(100,Number(next.y)||0)));
+  presenterLevelV2Layout.scale=Math.round(Math.max(.5,Math.min(2,Number(next.scale)||1))*100)/100;
+  paintPresenterLevelV2Layout();
+  if(save&&presenterLevelV2LayoutReady){
+    const status=document.querySelector('[data-presenter-v2-status]');
+    status.textContent='Salvando ajustes…';
+    const revision=++presenterLevelV2LayoutRevision;
+    clearTimeout(presenterLevelV2LayoutTimer);
+    presenterLevelV2LayoutTimer=setTimeout(()=>savePresenterLevelV2Layout(revision),120);
+  }
+}
+async function savePresenterLevelV2Layout(revision){
+  const snapshot={...presenterLevelV2Layout};
+  presenterLevelV2SaveQueue=presenterLevelV2SaveQueue.catch(()=>{}).then(async()=>{
+    try{
+      const data=await apiFetch('/api/presenter-level-v2/layout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:snapshot})});
+      if(!data?.success)throw Error(data?.error||'Não foi possível salvar.');
+      if(revision===presenterLevelV2LayoutRevision)document.querySelector('[data-presenter-v2-status]').textContent='Ajustes salvos para a segunda sobreposição.';
+    }catch{
+      if(revision===presenterLevelV2LayoutRevision)document.querySelector('[data-presenter-v2-status]').textContent='Não foi possível salvar os ajustes da segunda sobreposição.';
+    }
+  });
+  return presenterLevelV2SaveQueue;
+}
+async function loadPresenterLevelV2Layout(){
+  const status=document.querySelector('[data-presenter-v2-status]');
+  try{
+    const data=await apiFetch('/api/presenter-level-v2/layout');
+    if(!data?.success)throw Error(data?.error||'Não foi possível carregar.');
+    setPresenterLevelV2Layout({...presenterLevelV2Defaults,...data.defaults,...data.layout},false);
+    presenterLevelV2LayoutReady=true;
+    status.textContent='Ajustes independentes carregados.';
+  }catch{
+    status.textContent='Ajustes da segunda sobreposição indisponíveis.';
+  }
+}
+function nudgePresenterLevelV2Position(direction){
+  const next={...presenterLevelV2Layout};
+  if(direction==='left')next.x-=1;
+  if(direction==='right')next.x+=1;
+  if(direction==='up')next.y-=1;
+  if(direction==='down')next.y+=1;
+  setPresenterLevelV2Layout(next);
+}
+const presenterLevelV2Controls=document.querySelector('[data-presenter-level-v2-controls]');
+if(presenterLevelV2Controls){
+  presenterLevelV2Controls.querySelectorAll('[data-presenter-v2-move]').forEach(button=>{
+    let repeatTimer=0;
+    const stopMoving=()=>{clearInterval(repeatTimer);repeatTimer=0;};
+    button.addEventListener('pointerdown',event=>{
+      if(event.button!==0&&event.pointerType==='mouse')return;
+      event.preventDefault();button.setPointerCapture(event.pointerId);
+      nudgePresenterLevelV2Position(button.dataset.presenterV2Move);
+      repeatTimer=setInterval(()=>nudgePresenterLevelV2Position(button.dataset.presenterV2Move),90);
+    });
+    button.addEventListener('pointerup',stopMoving);
+    button.addEventListener('pointercancel',stopMoving);
+    button.addEventListener('lostpointercapture',stopMoving);
+    button.addEventListener('click',event=>{if(event.detail===0)nudgePresenterLevelV2Position(button.dataset.presenterV2Move);});
+  });
+  presenterLevelV2Controls.querySelector('[data-presenter-v2-scale="down"]').addEventListener('click',()=>setPresenterLevelV2Layout({...presenterLevelV2Layout,scale:presenterLevelV2Layout.scale-.05}));
+  presenterLevelV2Controls.querySelector('[data-presenter-v2-scale="up"]').addEventListener('click',()=>setPresenterLevelV2Layout({...presenterLevelV2Layout,scale:presenterLevelV2Layout.scale+.05}));
+  presenterLevelV2Controls.querySelector('[data-presenter-v2-reset]').addEventListener('click',()=>setPresenterLevelV2Layout(presenterLevelV2Defaults));
+  presenterLevelV2PreviewFrames.forEach(frame=>frame.addEventListener('load',paintPresenterLevelV2Layout));
+  void loadPresenterLevelV2Layout();
+}
 function nudgePresenterLevelPosition(direction){
   const next={...presenterLevelLayout};
   if(direction==='left')next.x-=1;
@@ -147,6 +229,17 @@ async function presenterLevelOverlayLink(copy) {
     else status.textContent='Permita abrir a janela ou use Copiar link público.';
   }catch(error){if(opened)opened.close();status.textContent=error.message;}
 }
+async function presenterLevelV2OverlayLink(copy) {
+  const status=document.querySelector('[data-presenter-v2-status]');
+  const opened=copy?null:window.open('about:blank','_blank');if(opened)opened.opener=null;
+  status.textContent='Preparando link da segunda sobreposição…';
+  try {
+    const url=await stableOverlayUrl('presenter-level-v2');
+    if(copy){await navigator.clipboard.writeText(url);status.textContent='Link permanente da segunda sobreposição copiado.';}
+    else if(opened){opened.location.href=url;status.textContent='Segunda sobreposição aberta.';}
+    else status.textContent='Permita abrir a janela ou copie o link para o OBS.';
+  }catch(error){if(opened)opened.close();status.textContent=error.message;}
+}
 async function testPresenterLevelOverlay(scenario,axis='gifter') {
   const sameTier=scenario==='same-tier';
   const prefix=axis==='fanclub'?'communityLevel':'presenterLevel';
@@ -163,6 +256,15 @@ async function testPresenterLevelOverlay(scenario,axis='gifter') {
     status.textContent=`${description} enviada para ${data.delivered} fonte(s). Confira o OBS.`;
   }catch(error){status.textContent=error.message;}
   finally{button.disabled=false;}
+}
+async function testPresenterLevelV2Overlay(scenario,axis='gifter') {
+  const status=document.getElementById(axis==='fanclub'?'presenterLevelV2FanclubStatus':'presenterLevelV2GifterStatus');
+  status.textContent='Enviando teste para a segunda sobreposição…';
+  try {
+    const data=await apiFetch('/api/presenter-level/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario,axis})});
+    if(!data.success)throw Error(data.error||'Não foi possível enviar o teste.');
+    status.textContent=`Teste enviado. Confira a fonte da segunda sobreposição no OBS.`;
+  }catch(error){status.textContent=error.message;}
 }
 const likesOverlayOpenedWindows={};
 window.addEventListener('message',event=>{

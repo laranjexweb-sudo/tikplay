@@ -204,6 +204,25 @@ module.exports = function registerOverlaysLayoutRoutes(app, { db, auth, getTenan
     }
   });
 
+  app.get("/api/presenter-level-v2/layout", auth.requireAuth, requireActiveLikesOverlayAccount, (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ success: true, layout: db.getPresenterLevelV2OverlayLayout(req.user.id), defaults: db.DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT });
+  });
+
+  app.post("/api/presenter-level-v2/layout", auth.requireAuth, requireActiveLikesOverlayAccount, (req, res) => {
+    const layout = req.body && req.body.layout;
+    if (!layout || typeof layout !== "object" || Array.isArray(layout)) {
+      return res.status(400).json({ success: false, error: "Layout invalido" });
+    }
+    try {
+      const saved = db.savePresenterLevelV2OverlayLayout(req.user.id, layout);
+      broadcastToClients(getTenant(req.user.id).browserClients, { type: "presenter_level_v2_layout", layout: saved });
+      return res.json({ success: true, layout: saved });
+    } catch (error) {
+      return res.status(400).json({ success: false, error: error.message || "Layout invalido" });
+    }
+  });
+
   app.post("/api/presenter-level/test", auth.requireAuth, (req, res) => {
     const tenant = getTenant(req.user.id);
     const scenarios = {
