@@ -11,23 +11,33 @@
   height: 36.6%;
   overflow: visible;
   pointer-events: none;
+  transform-box: border-box;
+  transform-origin: 50% 27%;
+  animation: starIdleMove 8s ease-in-out infinite;
 }
 
 .star-glow {
   position: absolute;
   z-index: 2;
   inset: -24% -22% -10%;
-  background: radial-gradient(ellipse 19% 15% at 50% 27%, rgba(255, 247, 198, .42) 0, rgba(255, 218, 112, .2) 32%, rgba(255, 191, 63, .07) 54%, transparent 100%);
+  background: radial-gradient(ellipse 23% 18% at 50% 27%, rgba(255, 250, 216, .68) 0, rgba(255, 226, 133, .34) 30%, rgba(255, 191, 63, .13) 55%, transparent 100%);
   opacity: 0;
   pointer-events: none;
   transition: opacity .7s ease;
 }
 
-.widget.tree-complete .star-glow { opacity: 1; }
+.widget.tree-complete .star-glow { opacity: .9; }
 
 .widget.tree-complete .star.on {
-  fill: #fff1b2;
-  filter: none;
+  fill: #fff8d5;
+  filter: drop-shadow(0 0 3px #fff7d1) drop-shadow(0 0 8px #ffe58a) drop-shadow(0 0 16px #ffc94f);
+  animation-name: starCompleteTwinkle;
+}
+
+.star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: starIdleTwinkle 8s ease-in-out infinite;
 }
 
 .widget.tree-celebration .star.on {
@@ -192,6 +202,29 @@
   80% { transform: translateY(1%) scale(1) rotate(0); }
 }
 
+@keyframes starIdleMove {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  22% { transform: translateY(-2%) rotate(2deg) scale(1.025); }
+  38% { transform: translateY(-1%) rotate(0) scale(1.01); }
+  58% { transform: translateY(1%) rotate(-2deg) scale(.99); }
+  76% { transform: translateY(-1%) rotate(1deg) scale(1.015); }
+}
+
+@keyframes starIdleTwinkle {
+  0%, 100% { opacity: .96; fill: #edcf78; transform: scale(1); }
+  25% { opacity: 1; fill: #fff0ad; transform: scale(1.035); }
+  37% { opacity: .98; fill: #f2d982; transform: scale(1); }
+  52% { opacity: .94; fill: #e9cb70; transform: scale(.995); }
+  72% { opacity: 1; fill: #fff4c2; transform: scale(1.045); }
+  82% { opacity: .98; fill: #f5df96; transform: scale(1.01); }
+}
+
+@keyframes starCompleteTwinkle {
+  0%, 100% { opacity: .96; fill: #fff4c4; transform: scale(1); }
+  35% { opacity: 1; fill: #fffbe7; transform: scale(1.045); }
+  68% { opacity: .98; fill: #ffe99d; transform: scale(1.015); }
+}
+
 @keyframes starGlowPulse {
   0% { opacity: .65; transform: scale(.78); }
   35% { opacity: 1; transform: scale(1.16); }
@@ -212,5 +245,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bulb, .bulb * { animation: none !important; transition: none !important; }
+  .bulb, .bulb *, .star-overlay, .star { animation: none !important; transition: none !important; }
 }
