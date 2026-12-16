@@ -244,7 +244,9 @@
   }
 
   function newFlake() {
-    return { x: Math.random() * width, y: Math.random() * height * .85, radius: 1.6 + Math.random() * 2.1, speed: 42 + Math.random() * 58, phase: Math.random() * Math.PI * 2, alpha: 0, maxAlpha: .2 + Math.random() * .3, gold: Math.random() };
+    // Raios definidos na largura-base 1080 para que os flocos permaneçam
+    // legíveis em fontes verticais 1080x1920 e em resoluções proporcionais.
+    return { x: Math.random() * width, y: Math.random() * height * .85, radius: 3 + Math.random() * 3.4, speed: 42 + Math.random() * 58, phase: Math.random() * Math.PI * 2, alpha: 0, maxAlpha: .62 + Math.random() * .25, gold: Math.random() };
   }
 
   function frame(now) {
@@ -267,19 +269,19 @@
       flake.y += flake.speed * scale * dt;
       flake.x += Math.sin(flake.phase + now / 1900) * 14 * scale * dt;
       const keep = index < limit;
-      flake.alpha = keep ? Math.min(flake.maxAlpha, flake.alpha + dt * .3) : Math.max(0, flake.alpha - dt * .24);
+      flake.alpha = keep ? Math.min(flake.maxAlpha, flake.alpha + dt * .55) : Math.max(0, flake.alpha - dt * .24);
       if (flake.y > height + 12 || (!keep && flake.alpha <= 0)) { particles.splice(index, 1); continue; }
       if (flake.x < -8) flake.x = width + 8;
       if (flake.x > width + 8) flake.x = -8;
       ctx.globalAlpha = flake.alpha;
-      ctx.fillStyle = flake.gold < goldMix ? "#ffda85" : "#effaff";
+      ctx.fillStyle = flake.gold < goldMix ? "#ffda85" : "#ffffff";
       ctx.beginPath();
       ctx.arc(flake.x, flake.y, flake.radius * scale, 0, Math.PI * 2);
       ctx.fill();
       if (flake.radius > 2.45) {
         const radius = flake.radius * scale;
         ctx.strokeStyle = ctx.fillStyle;
-        ctx.lineWidth = .6 * scale;
+        ctx.lineWidth = .9 * scale;
         ctx.beginPath();
         ctx.moveTo(flake.x - radius, flake.y); ctx.lineTo(flake.x + radius, flake.y);
         ctx.moveTo(flake.x, flake.y - radius); ctx.lineTo(flake.x, flake.y + radius);

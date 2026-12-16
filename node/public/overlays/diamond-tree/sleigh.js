@@ -126,11 +126,8 @@
       if (!commitJob(job)) window.TikPlayChristmas.revealGift(job.key);
       return;
     }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (job.result.deferred) commitJob(job);
-      else window.TikPlayChristmas.pulseGift(job.key);
-      return;
-    }
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    const duration = milliseconds => reducedMotion ? Math.max(350, Math.round(milliseconds * 0.45)) : milliseconds;
 
     const stageRect = stage.getBoundingClientRect();
     const width = Math.min(460, stageRect.width * 0.65);
@@ -150,17 +147,17 @@
     const midY = Math.max(12, Math.min(stageRect.height * 0.45, launchY * 0.55));
     flight.style.opacity = "1";
     flight.style.transform = `translate3d(${-width}px, ${stageRect.height * 0.1}px, 0)`;
-    makeSnow();
+    if (!reducedMotion) makeSnow();
 
     await animate(flight, [
       { transform: `translate3d(${-width}px, ${stageRect.height * 0.1}px, 0) rotate(-5deg)`, opacity: 0.3 },
       { transform: `translate3d(${midX}px, ${midY}px, 0) rotate(1deg)`, opacity: 1 },
-    ], 1500, "cubic-bezier(.18,.7,.25,1)");
+    ], duration(1500), "cubic-bezier(.18,.7,.25,1)");
     if (currentGeneration !== generation) return;
     await animate(flight, [
       { transform: `translate3d(${midX}px, ${midY}px, 0) rotate(1deg)` },
       { transform: `translate3d(${launchX}px, ${launchY}px, 0) rotate(0deg)` },
-    ], 1500, "cubic-bezier(.3,.55,.35,1)");
+    ], duration(1500), "cubic-bezier(.3,.55,.35,1)");
     if (currentGeneration !== generation) return;
 
     const cargoRect = cargo.getBoundingClientRect();
@@ -181,12 +178,12 @@
       { transform: `translate3d(${launchX}px, ${launchY}px, 0) rotate(0deg)` },
       { transform: `translate3d(${launchX}px, ${launchY - 7}px, 0) rotate(1deg)` },
       { transform: `translate3d(${launchX}px, ${launchY}px, 0) rotate(0deg)` },
-    ], 1500, "ease-in-out");
+    ], duration(1500), "ease-in-out");
     await animate(drop, [
       { transform: `translate3d(${startX - dropSize / 2}px, ${startY - dropSize / 2}px, 0) scale(.85) rotate(0deg)`, opacity: 1 },
       { transform: `translate3d(${startX + (destinationX - startX) * 0.38 - dropSize / 2}px, ${startY + (destinationY - startY) * 0.28 - dropSize / 2}px, 0) scale(1.1) rotate(14deg)`, opacity: 1 },
       { transform: `translate3d(${destinationX - dropSize / 2}px, ${destinationY - dropSize / 2}px, 0) scale(.78) rotate(-5deg)`, opacity: 0.15 },
-    ], 1500, "cubic-bezier(.24,.55,.4,1)");
+    ], duration(1500), "cubic-bezier(.24,.55,.4,1)");
     await hovering;
     drop.remove();
     if (currentGeneration !== generation) return;
@@ -195,7 +192,7 @@
     await animate(flight, [
       { transform: `translate3d(${launchX}px, ${launchY}px, 0) rotate(0deg)`, opacity: 1 },
       { transform: `translate3d(${stageRect.width + width}px, ${Math.max(0, launchY - 100)}px, 0) rotate(-6deg)`, opacity: 0 },
-    ], 1500, "cubic-bezier(.3,.05,.8,.35)");
+    ], duration(1500), "cubic-bezier(.3,.05,.8,.35)");
     await sleep(10);
   }
 
