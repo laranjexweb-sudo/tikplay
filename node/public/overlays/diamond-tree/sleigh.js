@@ -113,14 +113,21 @@
     return new Promise(resolve => setTimeout(resolve, milliseconds));
   }
 
+  function commitJob(job) {
+    const events = Array.isArray(job.events) && job.events.length ? job.events : [job.event];
+    let committed = false;
+    for (const event of events) committed = window.TikPlayChristmas.commitGift(event) || committed;
+    return committed;
+  }
+
   async function deliver(job, currentGeneration) {
     const target = window.TikPlayChristmas.getGiftTarget(job.key);
     if (!target) {
-      if (!window.TikPlayChristmas.revealGift(job.key)) window.TikPlayChristmas.pulseGift(job.key);
+      if (!commitJob(job)) window.TikPlayChristmas.revealGift(job.key);
       return;
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (job.result.deferred) window.TikPlayChristmas.revealGift(job.key);
+      if (job.result.deferred) commitJob(job);
       else window.TikPlayChristmas.pulseGift(job.key);
       return;
     }
@@ -183,7 +190,7 @@
     await hovering;
     drop.remove();
     if (currentGeneration !== generation) return;
-    if (job.result.deferred) window.TikPlayChristmas.revealGift(job.key);
+    if (job.result.deferred) commitJob(job);
     else window.TikPlayChristmas.pulseGift(job.key);
     await animate(flight, [
       { transform: `translate3d(${launchX}px, ${launchY}px, 0) rotate(0deg)`, opacity: 1 },
@@ -201,7 +208,7 @@
       currentJob = job;
       currentAnimations = [];
       try { await deliver(job, currentGeneration); } catch {
-        if (job.result.deferred) window.TikPlayChristmas.revealGift(job.key);
+        if (job.result.deferred && !commitJob(job)) window.TikPlayChristmas.revealGift(job.key);
       } finally {
         for (const animation of currentAnimations) animation.cancel();
         currentAnimations = [];
@@ -224,13 +231,16 @@
     if (pending) {
       pending.quantity += Math.max(1, Number(event.quantity) || 1);
       pending.diamonds += Math.max(0, Number(event.diamonds) || 0) * Math.max(1, Number(event.quantity) || 1);
+      pending.events.push({ ...event, image: safeGiftImage(event.image) });
       pending.event.user = String(event.user || pending.event.user);
+      pending.event.quantity = pending.quantity;
       pending.event.image = safeGiftImage(event.image) || pending.event.image;
       return true;
     }
     queue.push({
       key,
       event: { ...event, image: safeGiftImage(event.image) },
+      events: [{ ...event, image: safeGiftImage(event.image) }],
       result,
       quantity: Math.max(1, Number(event.quantity) || 1),
       diamonds: Math.max(0, Number(event.diamonds) || 0) * Math.max(1, Number(event.quantity) || 1),
@@ -242,7 +252,10 @@
   function updateGiftImage(key, image) {
     if (!image) return;
     const pending = queue.find(job => job.key === String(key));
-    if (pending) pending.event.image = safeGiftImage(image);
+    if (pending) {
+      pending.event.image = safeGiftImage(image);
+      for (const event of pending.events) event.image = safeGiftImage(image);
+    }
     if (currentJob?.key === String(key)) makeGiftVisual(cargo, safeGiftImage(image));
   }
 

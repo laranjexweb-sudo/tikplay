@@ -2,6 +2,67 @@
   container-type: inline-size;
 }
 
+.star-overlay {
+  position: absolute;
+  z-index: 3;
+  top: -9.75%;
+  left: 26.5%;
+  width: 47%;
+  height: 36.6%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.star-glow {
+  position: absolute;
+  z-index: 2;
+  inset: -24% -22% -10%;
+  background: radial-gradient(ellipse 19% 15% at 50% 27%, rgba(255, 247, 198, .42) 0, rgba(255, 218, 112, .2) 32%, rgba(255, 191, 63, .07) 54%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .7s ease;
+}
+
+.widget.tree-complete .star-glow { opacity: 1; }
+
+.widget.tree-complete .star.on {
+  fill: #fff1b2;
+  filter: none;
+}
+
+.widget.tree-celebration .star.on {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: starFinalShine 2.4s cubic-bezier(.2,.8,.25,1) both;
+}
+
+.widget.tree-celebration .star-glow {
+  animation: starGlowPulse 2.4s ease-out both;
+}
+
+.tree-celebration::after {
+  position: absolute;
+  z-index: 2;
+  /* A estrela fica acima do topo do widget; expanda o bloom para não cortar o halo nessa borda. */
+  inset: -24% -18% -8%;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(ellipse 30% 28% at 50% 29%, rgba(255, 228, 166, .16), rgba(255, 205, 90, .045) 46%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: treeAuraBloom 2.5s ease-out both;
+}
+
+.tree-celebration .tree-sparkle {
+  position: absolute;
+  z-index: 4;
+  font-size: var(--sparkle-size, 12px);
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 4px currentColor, 0 0 9px currentColor;
+  pointer-events: none;
+  animation: treeSparkle 1.55s ease-out both;
+}
+
 .light-wire {
   fill: none;
   stroke: #d8c37c;
@@ -121,6 +182,33 @@
   0%, 100% { opacity: 1; }
   48% { opacity: .88; }
   52% { opacity: .98; }
+}
+
+@keyframes starFinalShine {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0); }
+  32% { transform: translateY(-16%) scale(1.18) rotate(3deg); }
+  48% { transform: translateY(2%) scale(1) rotate(-1deg); }
+  66% { transform: translateY(-7%) scale(1.1) rotate(-2deg); }
+  80% { transform: translateY(1%) scale(1) rotate(0); }
+}
+
+@keyframes starGlowPulse {
+  0% { opacity: .65; transform: scale(.78); }
+  35% { opacity: 1; transform: scale(1.16); }
+  68% { opacity: .82; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes treeAuraBloom {
+  0% { opacity: 0; }
+  30% { opacity: .8; }
+  100% { opacity: .25; }
+}
+
+@keyframes treeSparkle {
+  0% { opacity: 0; transform: scale(.3) rotate(-20deg); }
+  35% { opacity: .8; transform: scale(1) rotate(12deg); }
+  100% { opacity: 0; transform: scale(.45) rotate(35deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
