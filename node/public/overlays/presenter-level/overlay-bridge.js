@@ -9,10 +9,14 @@
   const queue = [];
   const defaultLayout = { x: 50, y: 50, scale: 1 };
   const animationDuration = 8200;
+  const levelUpSound = new Audio('/overlays/presenter-level/assets/level-up-fanfare.wav?v=20261216-v1');
+  levelUpSound.preload = 'auto';
+  levelUpSound.volume = 0.72;
   let layout = { ...defaultLayout };
   let socket = null;
   let closing = false;
   let playing = false;
+  let previewSoundPlayed = false;
 
   function applyLayout(value = {}) {
     layout = {
@@ -87,6 +91,13 @@
         if (closing) break;
         for (const other of frames.values()) other.element.style.display = 'none';
         frame.element.style.display = 'block';
+        if (!previewMode || !previewSoundPlayed) {
+          levelUpSound.pause();
+          levelUpSound.currentTime = 0;
+          const soundPlayback = levelUpSound.play();
+          if (soundPlayback && typeof soundPlayback.catch === 'function') soundPlayback.catch(() => {});
+          previewSoundPlayed = true;
+        }
         frame.element.contentWindow?.postMessage({ type: 'tikplay:presenter-level', payload: item.payload }, location.origin);
         await new Promise(resolve => setTimeout(resolve, animationDuration));
         if (previewMode && !closing) {

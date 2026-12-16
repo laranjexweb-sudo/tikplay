@@ -43,6 +43,16 @@
   let snowCleanupTimer = 0;
   let generation = 0;
   let currentJob = null;
+  const arrivalSound = new Audio("/overlays/diamond-tree/sleigh-arrival.wav?v=20261216-v1");
+  arrivalSound.preload = "auto";
+  arrivalSound.volume = 0.72;
+
+  function playArrivalSound() {
+    arrivalSound.pause();
+    arrivalSound.currentTime = 0;
+    const playback = arrivalSound.play();
+    if (playback && typeof playback.catch === "function") playback.catch(() => {});
+  }
 
   function safeGiftImage(value) {
     const image = String(value || "");
@@ -143,14 +153,18 @@
     const launchCargoY = targetY - Math.min(stageRect.height * 0.1, 145);
     const launchX = launchCargoX - cargoOffsetX;
     const launchY = launchCargoY - cargoOffsetY;
-    const midX = Math.min(stageRect.width * 0.18, Math.max(-width * 0.15, launchX * 0.44));
-    const midY = Math.max(12, Math.min(stageRect.height * 0.45, launchY * 0.55));
+    // O trenó cruza pela faixa inferior e só sobe junto à árvore. Assim ele
+    // evita atravessar o centro da câmera, onde costuma ficar o rosto.
+    const flightStartX = -width;
+    const flightStartY = Math.max(height * 0.35, Math.min(stageRect.height - height, stageRect.height * 0.62 - cargoOffsetY));
+    const midX = Math.max(-width * 0.15, launchX - Math.min(stageRect.width * 0.16, width * 0.35));
+    const midY = flightStartY;
     flight.style.opacity = "1";
-    flight.style.transform = `translate3d(${-width}px, ${stageRect.height * 0.1}px, 0)`;
+    flight.style.transform = `translate3d(${flightStartX}px, ${flightStartY}px, 0)`;
     if (!reducedMotion) makeSnow();
 
     await animate(flight, [
-      { transform: `translate3d(${-width}px, ${stageRect.height * 0.1}px, 0) rotate(-5deg)`, opacity: 0.3 },
+      { transform: `translate3d(${flightStartX}px, ${flightStartY}px, 0) rotate(-5deg)`, opacity: 0.3 },
       { transform: `translate3d(${midX}px, ${midY}px, 0) rotate(1deg)`, opacity: 1 },
     ], duration(1500), "cubic-bezier(.18,.7,.25,1)");
     if (currentGeneration !== generation) return;
@@ -160,6 +174,7 @@
     ], duration(1500), "cubic-bezier(.3,.55,.35,1)");
     if (currentGeneration !== generation) return;
 
+    playArrivalSound();
     const cargoRect = cargo.getBoundingClientRect();
     const dropSize = Math.max(30, Math.min(58, stageRect.width * 0.05));
     const startX = cargoRect.left - stageRect.left + cargoRect.width / 2;
