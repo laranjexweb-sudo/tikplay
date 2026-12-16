@@ -2,7 +2,7 @@ const {
   OVERLAY_IDS, hashCredential, encryptCredential, decryptCredential, createCredential,
 } = require("../lib/public-overlays");
 
-module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant, diamondTree }) {
+module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant, diamondTree, liveLikesState }) {
   function credentialForTenant(tenantId) {
     let record = db.getOverlayCredentialByTenant(tenantId);
     if (record) {
@@ -64,7 +64,20 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
     if (!credential || !user || user.status !== "active") return res.status(401).json({ success: false, error: "Link indisponível" });
     const tenant = getTenant(user.id);
     let payload = { success: true };
-    if (overlayId === "likes-v2" || overlayId === "likes-v3") {
+    if (overlayId === "likes-christmas") {
+      const clean = (liveLikesState.ranking(tenant, 10) || [])
+        .map(item => ({
+          user_id: String(item.user_id || "").slice(0, 100), user: String(item.user || "").slice(0, 80),
+          nickname: String(item.nickname || item.user || "Usuário").slice(0, 100),
+          avatar: String(item.avatar || "").slice(0, 500), likes: Math.max(0, Number(item.likes) || 0),
+        }));
+      payload = {
+        success: true,
+        ranking: clean,
+        settings: db.getLikesChristmasOverlaySettings(user.id),
+        recent_like_buckets: liveLikesState.recentLikeActivityBuckets(tenant),
+      };
+    } else if (overlayId === "likes-v2" || overlayId === "likes-v3") {
       const version = overlayId.slice(-2);
       const clean = list => (Array.isArray(list) ? list : []).slice(0, 10).map(item => ({
         user: String(item.user || item.username || "").slice(0, 80), nickname: String(item.nickname || item.user || item.username || "Usuário").slice(0, 100),

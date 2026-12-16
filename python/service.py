@@ -401,6 +401,9 @@ class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixi
         if activity_count > 0:
             emit(self.tenant_id, "game", {
                 "type": "likes_activity",
+                "room_id": str(room_id or self.current_room_id or ""),
+                "event_id": str(event_id or ""),
+                "user_id": self._stable_uid(user, user_meta),
                 "user": str(user or ""),
                 "nickname": str(nickname or user or ""),
                 "avatar": str(avatar or ""),
@@ -427,6 +430,7 @@ class GameSession(SessionAccessMixin, SessionRecoveryMixin, SessionNarrationMixi
             "type": "likes_ranking_delta",
             "room_id": str(room_id or self.current_room_id or ""),
             "event_id": str(event_id or ""),
+            "user_id": self._stable_uid(user, user_meta),
             "user": str(user or ""),
             "nickname": str(entry.get("nickname") or user or ""),
             "avatar": str(entry.get("avatar") or ""),

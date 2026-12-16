@@ -1,4 +1,4 @@
-module.exports = function registerOverlaysLayoutRoutes(app, { db, auth, getTenant, broadcastToClients, logStructuredEvent }) {
+module.exports = function registerOverlaysLayoutRoutes(app, { db, auth, getTenant, broadcastToClients, broadcastOverlayEvent, logStructuredEvent }) {
   function requireActiveLikesOverlayAccount(req, res, next) {
     const user = db.getUserById(req.user.id);
     if (!user || user.status !== "active") {
@@ -43,6 +43,60 @@ module.exports = function registerOverlaysLayoutRoutes(app, { db, auth, getTenan
     } catch (e) {
       if (e instanceof RangeError) return res.status(400).json({ success: false, error: "Versao invalida" });
       return res.status(400).json({ success: false, error: e.message || "Layout invalido" });
+    }
+  });
+
+  app.get("/api/likes-christmas/settings", auth.requireAuth, requireActiveLikesOverlayAccount, (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({
+      success: true,
+      settings: db.getLikesChristmasOverlaySettings(req.user.id),
+      defaults: db.DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS,
+    });
+  });
+
+  const christmasSettingsLogWindows = new Map();
+  function queueChristmasSettingsSaved(tenantId, settings) {
+    const pending = christmasSettingsLogWindows.get(tenantId);
+    if (pending) { pending.settings = settings; pending.suppressed_count += 1; return; }
+    const state = { settings, suppressed_count: 0 };
+    christmasSettingsLogWindows.set(tenantId, state);
+    const timer = setTimeout(() => {
+      christmasSettingsLogWindows.delete(tenantId);
+      logStructuredEvent(getTenant(tenantId), {
+        category: "diagnostic", level: "debug", event: "overlay.likes_christmas_settings.saved",
+        message: "Preferências do ranking natalino de curtidas atualizadas.", code: "LIKES_CHRISTMAS_SETTINGS_SAVED",
+        details: { ...state.settings, suppressed_count: state.suppressed_count },
+      });
+    }, 2000);
+    timer.unref?.();
+  }
+
+  app.post("/api/likes-christmas/settings", auth.requireAuth, requireActiveLikesOverlayAccount, (req, res) => {
+    const settings = req.body && req.body.settings;
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+      logStructuredEvent(getTenant(req.user.id), {
+        category: "notice", level: "warning", event: "overlay.likes_christmas_settings.rejected",
+        message: "A configuração do ranking natalino foi rejeitada.", code: "INVALID_SETTINGS",
+      });
+      return res.status(400).json({ success: false, error: "Configuração inválida." });
+    }
+    try {
+      const normalized = db.normalizeLikesChristmasOverlaySettings(settings, true);
+      const saved = db.saveLikesChristmasOverlaySettings(req.user.id, normalized);
+      const tenant = getTenant(req.user.id);
+      broadcastOverlayEvent(tenant, { type: "likes_christmas_settings", settings: saved });
+      queueChristmasSettingsSaved(req.user.id, saved);
+      return res.json({ success: true, settings: saved });
+    } catch (error) {
+      logStructuredEvent(getTenant(req.user.id), {
+        category: "error", level: "error", event: "overlay.likes_christmas_settings.failed",
+        message: "Não foi possível salvar as preferências do ranking natalino.", code: "LIKES_CHRISTMAS_SETTINGS_SAVE_FAILED",
+        details: { error_type: String(error?.name || "Error").slice(0, 60) },
+      });
+      return res.status(error instanceof Error && /inválido|intervalo permitido/.test(error.message) ? 400 : 500)
+        .json({ success: false, error: error instanceof Error && /inválido|intervalo permitido/.test(error.message)
+          ? error.message : "Não foi possível salvar as preferências." });
     }
   });
 

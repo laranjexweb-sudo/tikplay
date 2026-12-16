@@ -855,6 +855,7 @@ function handleDaemonMessage(msg) {
         if (rankingReset) {
           tenant.gameState.likes_ranking = [];
           tenant.gameState.likes_ranking_all = [];
+          broadcastOverlayEvent(tenant, { type: "likes_ranking", ranking: [], ranking_all: [] });
           logStructuredEvent(tenant, { category: "game", level: "info", event: "likes.ranking.reset",
             code: "LIVE_LIKES_RANKING_RESET", message: "Ranking de curtidas reiniciado para a nova transmissão.",
             details: { room_id: String(p.room_id || ""), previous_room_id: previousLikesRoomId,
@@ -934,7 +935,9 @@ function handleDaemonMessage(msg) {
       if (gameMsg.type === "likes_activity") {
         // Atividade da fonte de likes é efêmera: entrega apenas aos overlays
         // autenticados do tenant, sem alterar estado/ranking ou inundar os logs.
+        liveLikesState.applyLikeActivity(tenant, gameMsg);
         broadcastToClients(tenant.browserClients, gameMsg);
+        broadcastOverlayEvent(tenant, { type: "likes_christmas_activity", activity: gameMsg });
         return;
       }
       if (gameMsg.type === "riddle_audio") {
@@ -1206,9 +1209,9 @@ setInterval(() => {
 }, 30 * 60 * 1000);
 
 // ---------------- Layout da sobreposição de ranking de curtidas ----------------
-require("./routes/overlays-layout")(app, { db, auth, getTenant, broadcastToClients, logStructuredEvent });
+require("./routes/overlays-layout")(app, { db, auth, getTenant, broadcastToClients, broadcastOverlayEvent, logStructuredEvent });
 require("./routes/diamond-tree")(app, { db, auth, getTenant, logStructuredEvent, broadcastOverlayEvent });
-publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree });
+publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree, liveLikesState });
 
 // ---------------- TTS (voz do servidor) ----------------
 

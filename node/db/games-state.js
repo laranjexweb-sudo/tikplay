@@ -84,6 +84,7 @@ module.exports = function createGamesStateDb(db) {
       const likes = Math.max(0, Math.floor(Number(entry && entry.likes) || 0));
       if (!user || !likes) return null;
       return {
+        user_id: String(entry && entry.user_id || "").trim().slice(0, 256),
         user,
         nickname: String(entry.nickname || user).slice(0, 256),
         avatar: String(entry.avatar || "").slice(0, 2048),

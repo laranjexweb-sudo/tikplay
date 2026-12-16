@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent !important; color: #fff; font: 15px system-ui, sans-serif; pointer-events: none; }
+#stage { position: absolute; width: min(100vw, 56.25vh); height: min(100vh, 177.7778vw); left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; container-type: inline-size; background: transparent; }
+#stage.is-preview { outline:1px solid #ffffff18; background:rgba(255,255,255,.018); }
+#snow { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
+#rank { position: absolute; top: var(--rank-y, 12%); left: var(--rank-x, 4%); width: 35%; display: flex; flex-direction: column; gap: .65cqw; transform: scale(calc(var(--rank-size, 1) * var(--rank-preview-scale, 1))); transform-origin: top left; pointer-events: none; }
+.entry { position: relative; display: flex; align-items: center; gap: 1.1cqw; min-width: 0; min-height: 5.7cqw; padding: .5cqw .9cqw; border-radius: 4cqw; background: linear-gradient(90deg, #101c22b8, #101c2240 82%, transparent); opacity: var(--rank-opacity, 1); transition: transform .25s ease, background .3s ease; }
+.entry.active { background: linear-gradient(90deg, #102822c9, #10282248 82%, transparent); }
+.avatar, .initial { display: grid; flex: none; width: 4.8cqw; height: 4.8cqw; place-items: center; border: 1px solid #ffffff65; border-radius: 50%; object-fit: cover; }
+.initial { background: #39534b; color: #fff; font-size: 2.1cqw; font-weight: 700; }
+.name { flex: 1; min-width: 0; overflow: hidden; color: #fff; font-size: 2.55cqw; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+.likes { display: flex; flex: none; align-items: center; gap: .45cqw; color: #f2f6fa; font-size: 2.45cqw; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+.heart { color: #ff7d92; font-size: 2.6cqw; line-height: 1; }
+.entry.active .avatar, .entry.active .initial { border-color: #ffffffb0; }
+.likes.bump { animation: bump .25s ease-out; }
+@keyframes bump { 50% { transform: scale(1.1); transform-origin: left center; } }
+@media (prefers-reduced-motion: reduce) { .likes.bump { animation: none; } }

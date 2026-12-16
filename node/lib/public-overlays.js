@@ -4,6 +4,7 @@ const OVERLAY_IDS = Object.freeze({
   "likes-v2": "/overlays/likes/v2/overlay.html",
   "likes-v3": "/overlays/likes/v3/overlay.html",
   "likes-fountain": "/overlays/likes/fountain/overlay.html",
+  "likes-christmas": "/overlays/likes/christmas/overlay.html",
   "gifts-v3": "/overlays/gifts/v3/overlay.html",
   "gifts-v4": "/overlays/gifts/v4/overlay.html",
   "presenter-level": "/overlays/presenter-level/overlay.html",
@@ -49,6 +50,33 @@ function publicViewer(item = {}) {
 
 function publicOverlayPayload(overlayId, message = {}) {
   const type = String(message.type || "");
+  if (overlayId === "likes-christmas") {
+    if (type === "likes_ranking") {
+      const clean = list => (Array.isArray(list) ? list : []).slice(0, 10).map(item => ({
+        user_id: String(item.user_id || "").slice(0, 100),
+        user: String(item.user || item.username || "").slice(0, 80),
+        nickname: String(item.nickname || item.user || item.username || "Usuário").slice(0, 100),
+        avatar: String(item.avatar || "").slice(0, 500),
+        likes: Math.max(0, Number(item.likes) || 0),
+      }));
+      return { type, ranking: clean(message.ranking_all || message.likes_ranking_all || message.ranking) };
+    }
+    if (type === "likes_christmas_activity") {
+      const item = message.activity || message;
+      return {
+        type,
+        activity: {
+          event_id: String(item.event_id || "").slice(0, 200),
+          user_id: String(item.user_id || "").slice(0, 100),
+          user: String(item.user || "").slice(0, 80),
+          nickname: String(item.nickname || item.user || "Visitante").slice(0, 100),
+          avatar: String(item.avatar || "").slice(0, 500),
+          like_count: Math.max(1, Number(item.like_count ?? item.count) || 1),
+        },
+      };
+    }
+    if (type === "likes_christmas_settings") return { type, settings: message.settings || {} };
+  }
   if (["likes-v2", "likes-v3"].includes(overlayId)) {
     if (type === "likes_ranking") {
       const clean = list => (Array.isArray(list) ? list : []).slice(0, 10).map(item => ({

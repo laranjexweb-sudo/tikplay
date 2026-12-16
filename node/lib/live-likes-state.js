@@ -8,6 +8,10 @@ function ensureRoomState(tenant, roomId, forceReset = false) {
   tenant.currentRoomId = room;
   tenant.likesByUser = new Map();
   tenant.likeEventIds = new Set();
+  tenant.likesActivityRoomId = room;
+  tenant.likesActivityEvents = [];
+  tenant.likesActivityEventIds = new Set();
+  tenant.likesActivityEventOrder = [];
   tenant.likesStateRestored = false;
   return true;
 }
@@ -17,6 +21,51 @@ function ensureCollections(tenant) {
   if (!(tenant.likeEventIds instanceof Set)) tenant.likeEventIds = new Set();
 }
 
+function applyLikeActivity(tenant, payload, now = Date.now()) {
+  const p = payload || {};
+  const roomId = String(p.room_id || tenant.currentRoomId || "").trim();
+  if (roomId && tenant.likesActivityRoomId !== roomId) {
+    tenant.likesActivityRoomId = roomId;
+    tenant.likesActivityEvents = [];
+    tenant.likesActivityEventIds = new Set();
+    tenant.likesActivityEventOrder = [];
+  }
+  if (!Array.isArray(tenant.likesActivityEvents)) tenant.likesActivityEvents = [];
+  if (!(tenant.likesActivityEventIds instanceof Set)) tenant.likesActivityEventIds = new Set();
+  if (!Array.isArray(tenant.likesActivityEventOrder)) tenant.likesActivityEventOrder = [];
+  tenant.likesActivityEvents = tenant.likesActivityEvents.filter(event => now - event.ts <= 5000);
+  const eventId = String(p.event_id || "").trim();
+  if (eventId && tenant.likesActivityEventIds.has(eventId)) return false;
+  const count = Math.max(0, Math.floor(Number(p.like_count ?? p.count) || 0));
+  if (!count) return false;
+  if (eventId) {
+    tenant.likesActivityEventIds.add(eventId);
+    tenant.likesActivityEventOrder.push(eventId);
+    while (tenant.likesActivityEventOrder.length > 5000) {
+      tenant.likesActivityEventIds.delete(tenant.likesActivityEventOrder.shift());
+    }
+  }
+  tenant.likesActivityEvents.push({
+    ts: now, count, event_id: eventId,
+    user_id: String(p.user_id || "").trim(), user: String(p.user || "").trim(),
+    nickname: String(p.nickname || p.user || "Visitante").trim(),
+    avatar: String(p.avatar || "").trim(),
+  });
+  if (tenant.likesActivityEvents.length > 4096) tenant.likesActivityEvents.splice(0, tenant.likesActivityEvents.length - 4096);
+  return true;
+}
+
+function recentLikeActivityBuckets(tenant, now = Date.now()) {
+  if (!Array.isArray(tenant?.likesActivityEvents)) return Array(20).fill(0);
+  tenant.likesActivityEvents = tenant.likesActivityEvents.filter(event => now - event.ts <= 5000);
+  const buckets = Array(20).fill(0);
+  for (const event of tenant.likesActivityEvents) {
+    const age = Math.max(0, Math.min(4999, now - event.ts));
+    buckets[19 - Math.floor(age / 250)] += event.count;
+  }
+  return buckets;
+}
+
 function applyLikeDelta(tenant, payload) {
   const p = payload || {};
   ensureCollections(tenant);
@@ -24,17 +73,32 @@ function applyLikeDelta(tenant, payload) {
   const delta = Math.max(0, Math.floor(Number(p.like_count) || 0));
   const user = String(p.user || p.user_id || "").trim();
   if (!delta || !user) return false;
+  const userId = String(p.user_id || "").trim();
   const eventId = String(p.event_id || "").trim();
   if (eventId && tenant.likeEventIds.has(eventId)) return false;
   if (eventId) {
     tenant.likeEventIds.add(eventId);
     if (tenant.likeEventIds.size > 2000) tenant.likeEventIds.delete(tenant.likeEventIds.values().next().value);
   }
-  const current = tenant.likesByUser.get(user) || { user, nickname: user, avatar: "", likes: 0 };
+  const key = userId || user;
+  let current = tenant.likesByUser.get(key);
+  // Adopt older snapshots keyed by username when the stable TikTok ID arrives.
+  if (!current && userId) {
+    for (const [oldKey, entry] of tenant.likesByUser) {
+      if (!entry.user_id && String(entry.user || "") === user) {
+        current = entry;
+        tenant.likesByUser.delete(oldKey);
+        break;
+      }
+    }
+  }
+  current ||= { user, nickname: user, avatar: "", likes: 0 };
+  if (userId) current.user_id = userId;
+  current.user = user;
   current.likes += delta;
   if (p.nickname) current.nickname = String(p.nickname);
   if (p.avatar) current.avatar = String(p.avatar);
-  tenant.likesByUser.set(user, current);
+  tenant.likesByUser.set(key, current);
   return true;
 }
 
@@ -55,9 +119,11 @@ function restoreState(tenant, state) {
   tenant.likesByUser = new Map();
   for (const entry of rankingEntries) {
     const user = String(entry && entry.user || "").trim();
+    const userId = String(entry && entry.user_id || "").trim();
     const likes = Math.max(0, Math.floor(Number(entry && entry.likes) || 0));
     if (!user || !likes) continue;
-    tenant.likesByUser.set(user, {
+    tenant.likesByUser.set(userId || user, {
+      ...(userId ? { user_id: userId } : {}),
       user,
       nickname: String(entry.nickname || user),
       avatar: String(entry.avatar || ""),
@@ -79,4 +145,4 @@ function serializeState(tenant) {
   };
 }
 
-module.exports = { ensureRoomState, applyLikeDelta, ranking, restoreState, serializeState };
+module.exports = { ensureRoomState, applyLikeDelta, applyLikeActivity, recentLikeActivityBuckets, ranking, restoreState, serializeState };

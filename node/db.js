@@ -113,6 +113,9 @@ try {
 try {
   db.exec("ALTER TABLE tenant_settings ADD COLUMN gift_ranking_vertical_overlay_layout TEXT DEFAULT NULL");
 } catch {}
+try {
+  db.exec("ALTER TABLE tenant_settings ADD COLUMN likes_christmas_overlay_settings TEXT DEFAULT NULL");
+} catch {}
 
 // Catálogo de gifts sincronizado (DDL owner). Escrita: python/sync_gifts.py (único escritor).
 db.exec(`
@@ -351,7 +354,8 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
   presenter_level_overlay_layout TEXT DEFAULT '{"x":50,"y":50,"scale":1}',
   presenter_level_v2_overlay_layout TEXT DEFAULT '{"x":50,"y":50,"scale":1}',
   gift_ranking_overlay_layout TEXT DEFAULT NULL,
-  gift_ranking_vertical_overlay_layout TEXT DEFAULT NULL
+  gift_ranking_vertical_overlay_layout TEXT DEFAULT NULL,
+  likes_christmas_overlay_settings TEXT DEFAULT NULL
 );
 CREATE TABLE IF NOT EXISTS tenant_gift_config (
   tenant_id INTEGER PRIMARY KEY,

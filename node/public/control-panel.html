@@ -246,6 +246,7 @@
 <link rel="stylesheet" href="/ui/tikplay-streamer-reference.css">
 <link rel="stylesheet" href="/ui/tikplay-streamer-model.css?v=20261211-overlay-preview-width">
 <link rel="stylesheet" href="/ui/tikplay-diamond-tree.css?v=20261215-v1">
+<link rel="stylesheet" href="/ui/tikplay-christmas-likes.css?v=20261215-v6">
 <link rel="stylesheet" href="/ui/tikplay-sounds-model.css?v=20261106-credit-wallet-header">
 <link rel="stylesheet" href="/ui/tikplay-sound-library.css?v=20261126-v3">
 <link rel="stylesheet" href="/ui/tikplay-word-model.css?v=20261013-history">
@@ -410,8 +411,9 @@
           <div class="panel-head"><div><span class="panel-icon">✓</span><h3>Filtros de chat</h3></div></div>
           <p class="panel-copy">Defina quem pode participar das ações dos jogos.</p>
           <label class="switch-row" for="chkFollowers"><input type="checkbox" id="chkFollowers" onchange="onSettingsChanged()"><span class="switch"></span><div><b>Apenas seguidores</b><small>Somente seguidores participam dos jogos e têm comentários narrados.</small></div></label>
-          <label class="switch-row" for="chkHeartMe"><input type="checkbox" id="chkHeartMe" onchange="onSettingsChanged()"><span class="switch"></span><div><b>Heart-me ativo</b><small>Exige membro ativo do fã-clube para participar e narrar comentários.</small></div></label>
-          <p class="panel-copy">Com os dois filtros ativos, o participante precisa atender aos dois requisitos. Curtidas continuam contando no ranking geral e na meta TAP.</p>
+          <!-- Mantido no DOM para preservar hidratação e valores salvos; opção oculta temporariamente. -->
+          <label class="switch-row" for="chkHeartMe" hidden style="display:none"><input type="checkbox" id="chkHeartMe" onchange="onSettingsChanged()"><span class="switch"></span><div><b>Heart-me ativo</b><small>Exige membro ativo do fã-clube para participar e narrar comentários.</small></div></label>
+          <p class="panel-copy">Uma configuração de Heart-me já salva continua sendo aplicada mesmo enquanto o controle estiver oculto. Curtidas continuam contando no ranking geral e na meta TAP.</p>
         </article>
         </div>
       </div>
@@ -604,6 +606,37 @@
             <div class="tp-overlay-row tp-floating-row" data-floating-likes>
               <section class="nb-card tp-overlay-card tp-floating-likes-card"><h3>Curtidas flutuantes</h3><div class="tp-overlay-preview"><iframe title="Prévia de corações e avatares flutuantes" src="/overlays/likes/fountain/overlay.html?demo=1" loading="lazy" style="width:100%;height:100%;border:0;pointer-events:none"></iframe></div><div class="d-flex gap-2 flex-wrap"><button class="btn btn-nb btn-dark" onclick="likesOverlayLink('fountain',false)">Abrir sobreposição</button><button class="btn btn-nb btn-primary" onclick="likesOverlayLink('fountain',true)">Copiar link permanente / OBS</button></div><p id="likesOverlayFountainStatus" class="text-secondary mt-2" role="status"></p></section>
               <section class="nb-card tp-overlay-controls-card tp-floating-controls-card" aria-labelledby="floatingLikesControlsTitle"><div class="tp-overlay-controls-toolbar"><h3 id="floatingLikesControlsTitle">Controles · Curtidas flutuantes</h3></div><div class="tp-floating-controls"><label>Animação<select class="form-select" data-floating-setting="animation"></select></label><fieldset><legend>Cores dos corações</legend><div class="tp-heart-colors" id="floatingHeartColors"></div><button class="btn btn-nb btn-dark btn-sm" type="button" id="addHeartColor">Adicionar cor</button></fieldset></div><p id="floatingConfigStatus" class="text-secondary mb-0" role="status" aria-live="polite">Carregando ajustes…</p></section>
+            </div>
+            <div class="tp-overlay-row tp-likes-christmas-row">
+              <section class="nb-card tp-overlay-card tp-likes-christmas-card">
+                <h3>Ranking natalino de curtidas</h3>
+                <div class="tp-overlay-preview"><iframe data-likes-christmas-preview title="Prévia do ranking natalino de curtidas" src="/overlays/likes/christmas/overlay.html?demo=1&amp;preview=1&amp;rev=20261215-v3" loading="lazy" style="border:0;pointer-events:none"></iframe></div>
+                <div class="d-flex gap-2 flex-wrap"><button class="btn btn-nb btn-dark" type="button" data-likes-christmas-open>Abrir sobreposição</button><button class="btn btn-nb btn-primary" type="button" data-likes-christmas-copy>Copiar link permanente / OBS</button></div>
+                <p class="text-secondary mt-2 mb-0" data-likes-christmas-link-status role="status" aria-live="polite"></p>
+              </section>
+              <section class="nb-card tp-overlay-controls-card tp-likes-christmas-controls" aria-labelledby="likesChristmasControlsTitle">
+                <div class="tp-overlay-controls-toolbar"><h3 id="likesChristmasControlsTitle">Ajustes · Ranking natalino</h3><button class="btn btn-nb btn-dark btn-sm" type="button" data-likes-christmas-reset>Restaurar padrão</button></div>
+                <div class="tp-likes-christmas-settings-grid">
+                  <div class="tp-likes-christmas-toggles">
+                    <label><input class="form-check-input" type="checkbox" data-likes-christmas-setting="enabled"><span>Habilitar ranking</span></label>
+                    <label><input class="form-check-input" type="checkbox" data-likes-christmas-setting="snow_enabled"><span>Habilitar neve</span></label>
+                  </div>
+                  <label>Espectadores visíveis<select class="form-select form-select-sm" data-likes-christmas-setting="count"><option value="1">1 espectador</option><option value="2">2 espectadores</option><option value="3">3 espectadores</option><option value="4">4 espectadores</option><option value="5">5 espectadores</option><option value="6">6 espectadores</option><option value="7">7 espectadores</option><option value="8">8 espectadores</option><option value="9">9 espectadores</option><option value="10">10 espectadores</option></select></label>
+                  <label>Tamanho do ranking<div class="tp-likes-christmas-range"><input class="form-range" type="range" min="0.6" max="1.8" step="0.05" data-likes-christmas-setting="size"><output data-likes-christmas-output="size"></output></div></label>
+                  <label>Posição horizontal<div class="tp-likes-christmas-range"><input class="form-range" type="range" min="0" max="100" step="1" data-likes-christmas-setting="x"><output data-likes-christmas-output="x"></output></div></label>
+                  <label>Posição vertical<div class="tp-likes-christmas-range"><input class="form-range" type="range" min="0" max="100" step="1" data-likes-christmas-setting="y"><output data-likes-christmas-output="y"></output></div></label>
+                  <label>Opacidade<div class="tp-likes-christmas-range"><input class="form-range" type="range" min="20" max="100" step="5" data-likes-christmas-setting="opacity"><output data-likes-christmas-output="opacity"></output></div></label>
+                  <details class="tp-likes-christmas-advanced">
+                    <summary>Ajustes avançados da neve</summary>
+                    <div class="tp-likes-christmas-advanced-grid">
+                      <label>Intensidade máxima<div class="tp-likes-christmas-range"><input class="form-range" type="range" min="0" max="42" step="1" data-likes-christmas-setting="snow_intensity"><output data-likes-christmas-output="snow_intensity"></output></div></label>
+                      <label>Curtidas para neve dourada<input class="form-control form-control-sm" type="number" min="1" max="100000" step="100" data-likes-christmas-setting="gold_threshold"></label>
+                      <label>Tempo para desaparecer<input class="form-control form-control-sm" type="number" min="1" max="30" step="1" data-likes-christmas-setting="inactivity_seconds"><span class="tp-likes-christmas-help">segundos sem curtidas</span></label>
+                    </div>
+                  </details>
+                </div>
+                <p class="text-secondary mb-0" data-likes-christmas-status role="status" aria-live="polite">Carregando ajustes…</p>
+              </section>
             </div>
             <div class="tp-level-overlays-grid">
               <section class="nb-card tp-overlay-card tp-presenter-level-card">
@@ -4945,6 +4978,7 @@ setupThemedSelects();
 </script>
 <script src="/ui/panel-duelo.js?v=20261210-v2"></script>
 <script src="/ui/panel-reports-overlays.js?v=20261211-v2"></script>
+<script src="/ui/panel-christmas-likes.js?v=20261215-v4"></script>
 <script src="/ui/panel-diamond-tree.js?v=20261215-v3"></script>
 <script src="/ui/panel-games-batalha-caca-vpet-tres.js?v=20261122-v1"></script>
 <script src="/ui/panel-support-quiz.js?v=20261122-v1"></script>

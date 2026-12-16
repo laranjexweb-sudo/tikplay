@@ -19,6 +19,49 @@ module.exports = function createOverlaysLayoutDb(db) {
   const DEFAULT_PRESENTER_LEVEL_V2_OVERLAY_LAYOUT = Object.freeze({ x: 50, y: 50, scale: 1 });
   const DEFAULT_GIFT_RANKING_OVERLAY_LAYOUT = Object.freeze({ x: 0, y: 0, scale: 1, count: 10 });
   const DEFAULT_GIFT_RANKING_VERTICAL_OVERLAY_LAYOUT = Object.freeze({ x: 0, y: 0, scale: 1 });
+  const DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS = Object.freeze({
+    enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12,
+    opacity: 1, snow_intensity: 42, gold_threshold: 1000, inactivity_seconds: 5,
+  });
+
+  function normalizeLikesChristmasOverlaySettings(settings, strict = false) {
+    const value = (settings && typeof settings === "object" && !Array.isArray(settings)) ? settings : {};
+    const booleanValue = (input, fallback, label) => {
+      if (input === undefined || input === null) return fallback;
+      if (typeof input === "boolean") return input;
+      if (strict) throw new Error(`${label} inválido`);
+      return fallback;
+    };
+    const defaults = DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS;
+    return {
+      enabled: booleanValue(value.enabled, defaults.enabled, "enabled"),
+      snow_enabled: booleanValue(value.snow_enabled, defaults.snow_enabled, "snow_enabled"),
+      count: Math.round(pickNumber(value.count, defaults.count, 1, 10, strict, "count")),
+      size: pickNumber(value.size, defaults.size, 0.6, 1.8, strict, "size"),
+      x: pickNumber(value.x, defaults.x, 0, 100, strict, "x"),
+      y: pickNumber(value.y, defaults.y, 0, 100, strict, "y"),
+      opacity: pickNumber(value.opacity, defaults.opacity, 0.2, 1, strict, "opacity"),
+      snow_intensity: Math.round(pickNumber(value.snow_intensity, defaults.snow_intensity, 0, 42, strict, "snow_intensity")),
+      gold_threshold: Math.round(pickNumber(value.gold_threshold, defaults.gold_threshold, 1, 100000, strict, "gold_threshold")),
+      inactivity_seconds: pickNumber(value.inactivity_seconds, defaults.inactivity_seconds, 1, 30, strict, "inactivity_seconds"),
+    };
+  }
+
+  function getLikesChristmasOverlaySettings(tenantId) {
+    const row = db.prepare("SELECT likes_christmas_overlay_settings AS settings_json FROM tenant_settings WHERE tenant_id = ?").get(tenantId);
+    if (!row || !row.settings_json) return { ...DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS };
+    try { return normalizeLikesChristmasOverlaySettings(JSON.parse(row.settings_json)); } catch {}
+    return { ...DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS };
+  }
+
+  function saveLikesChristmasOverlaySettings(tenantId, settings) {
+    const normalized = normalizeLikesChristmasOverlaySettings(settings, true);
+    db.prepare(`
+      INSERT INTO tenant_settings (tenant_id, likes_christmas_overlay_settings) VALUES (?, ?)
+      ON CONFLICT(tenant_id) DO UPDATE SET likes_christmas_overlay_settings=excluded.likes_christmas_overlay_settings
+    `).run(tenantId, JSON.stringify(normalized));
+    return normalized;
+  }
 
   function normalizeGiftRankingOverlayLayout(layout, strict = false) {
     const value = (layout && typeof layout === "object" && !Array.isArray(layout)) ? layout : {};
@@ -237,5 +280,9 @@ module.exports = function createOverlaysLayoutDb(db) {
     savePresenterLevelV2OverlayLayout,
     getLikesOverlayLayout,
     saveLikesOverlayLayout,
+    DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS,
+    normalizeLikesChristmasOverlaySettings,
+    getLikesChristmasOverlaySettings,
+    saveLikesChristmasOverlaySettings,
   };
 };
