@@ -126,6 +126,7 @@ function render() {
   const deliveredTypes = state.items.filter(item => item.qty > 0).length;
   if ($("types")) $("types").textContent = String(deliveredTypes);
   if ($("summary")) $("summary").textContent = `◆ ${formatNumber(state.total)} diamantes · ${deliveredTypes} presentes únicos`;
+  window.TikPlayChristmasFloor?.render(state.items);
 }
 
 function celebrateTree() {
@@ -228,8 +229,18 @@ function draw(item) {
 }
 
 function arrangeVisibleOrnaments() {
-  const visible = state.items.filter(item => item.slot >= 0);
-  const tieBreak = (left, right) => right.unit - left.unit || String(left.key).localeCompare(String(right.key));
+  const ranked = state.items
+    .filter(item => item.qty > 0 || item.pendingReveal)
+    .sort((left, right) => right.qty - left.qty || right.unit - left.unit || String(left.key).localeCompare(String(right.key)));
+  const visible = ranked.slice(0, ornamentSlots.length);
+  const visibleKeys = new Set(visible.map(item => item.key));
+  for (const item of state.items) {
+    if (visibleKeys.has(item.key)) continue;
+    item.slot = -1;
+    [...($("ornaments")?.children || [])].find(child => child.dataset.key === item.key)?.remove();
+  }
+
+  const tieBreak = (left, right) => right.qty - left.qty || right.unit - left.unit || String(left.key).localeCompare(String(right.key));
   const large = visible.filter(item => item.unit > BIG_GIFT_DIAMONDS).sort(tieBreak);
   const regular = visible.filter(item => item.unit <= BIG_GIFT_DIAMONDS).sort(tieBreak);
   const remaining = new Set(ornamentSlots.map((_, index) => index));
@@ -264,7 +275,6 @@ function applyGift(event, { deferVisual = false } = {}) {
   const shouldDefer = Boolean(deferVisual && eventId);
   let item = state.items.find(entry => entry.key === key);
   const created = !item;
-  let arrange = false;
   if (!item) {
     const usedSlots = new Set(state.items.map(entry => entry.slot));
     const slotOrder = shouldDefer
@@ -292,26 +302,25 @@ function applyGift(event, { deferVisual = false } = {}) {
       replacesKey: shouldDefer && slot >= 0 ? item?.replacesKey || "" : "",
     };
     state.items.push(item);
-    arrange = item.slot >= 0;
-  } else if (item.unit !== unit && item.slot >= 0) {
+  } else if (item.unit !== unit) {
     item.unit = unit;
-    arrange = true;
   }
   if (event.image) item.image = event.image;
   item.user = String(event.user || item.user);
 
-  if (shouldDefer && item.slot >= 0) {
+  if (shouldDefer) {
     state.pendingSeen.add(eventId);
     state.pendingGifts.set(eventId, { ...event, id: eventId, key, diamonds: unit, quantity });
-    return { item, created, visible: true, deferred: true };
+    // Mesmo sem espaço para fixar mais um tipo na árvore, o trenó deve
+    // entregar o presente e só então contabilizar os diamantes.
+    return { item, created, visible: true, deferred: true, overflow: item.slot < 0 };
   }
 
   const previousLit = Math.floor(state.total / state.step);
   state.total += unit * quantity;
   item.qty += quantity;
   item.pendingReveal = false;
-  if (arrange) arrangeVisibleOrnaments();
-  else draw(item);
+  arrangeVisibleOrnaments();
   if (eventId) {
     state.seen.add(eventId);
     if (state.seen.size > 1500) state.seen.delete(state.seen.values().next().value);
@@ -343,13 +352,12 @@ function commitGift(event) {
       [...($("ornaments")?.children || [])].find(child => child.dataset.key === replaced.key)?.remove();
     }
     item.replacesKey = "";
-    arrangeVisibleOrnaments();
   }
   item.user = String(pending.user || item.user);
   if (pending.image) item.image = pending.image;
   state.seen.add(eventId);
   if (state.seen.size > 1500) state.seen.delete(state.seen.values().next().value);
-  if (item.slot >= 0) draw(item);
+  arrangeVisibleOrnaments();
   render();
   if (previousLit < 24 && Math.floor(state.total / state.step) >= 24) notify("Árvore de Natal iluminada! Obrigado!");
   else notify(`${item.user} · ${item.name} ×${pending.quantity}`);
@@ -369,6 +377,7 @@ function setGiftImage(event) {
   item.image = image;
   window.TikPlaySleigh?.updateGiftImage(item.key, image);
   draw(item);
+  window.TikPlayChristmasFloor?.render(state.items);
   return true;
 }
 
@@ -395,7 +404,7 @@ async function showDemo() {
       .filter(entry => entry.image)
       .sort((left, right) => (Number(left.gift.diamond_count) || 0) - (Number(right.gift.diamond_count) || 0));
     if (available.length) {
-      const count = Math.min(6, available.length);
+      const count = Math.min(18, available.length);
       examples = Array.from({ length: count }, (_, index) => available[Math.round(index * (available.length - 1) / Math.max(1, count - 1))]);
     }
   } catch {
@@ -416,7 +425,7 @@ async function showDemo() {
       giftName: String(gift.name_pt || gift.name || gift.name_en || "Presente"),
       emoji: example.emoji || "🎁",
       diamonds: Math.max(1, Number(gift.diamond_count) || 1),
-      quantity: [40, 5, 2, 2, 1, 1][index] || 1,
+      quantity: index >= 15 ? 8 : ([40, 5, 2, 2, 1, 1][index] || 1),
       user: "Comunidade", image: example.image,
     });
   }
@@ -445,13 +454,22 @@ function setSleighMinimum(value) {
 function getGiftTarget(key) {
   const item = state?.items.find(entry => entry.key === String(key));
   const widget = $("ornaments")?.closest(".widget");
-  if (!item || item.slot < 0 || !widget) return null;
-  const element = [...($("ornaments")?.children || [])].find(child => child.dataset.key === item.key);
-  if (element && !item.pendingReveal) {
-    const rect = element.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  if (!item || !widget) return null;
+  if (item.slot < 0) {
+    const floorTarget = window.TikPlayChristmasFloor?.target(item.key, state.items);
+    if (floorTarget) return floorTarget;
   }
   const rect = widget.getBoundingClientRect();
+  if (item.slot < 0) {
+    // Presentes além dos 15 espaços visíveis ainda chegam pelo trenó.
+    // O pouso usa a base como alvo, sem substituir um presente de maior valor.
+    return { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.9 };
+  }
+  const element = [...($("ornaments")?.children || [])].find(child => child.dataset.key === item.key);
+  if (element && !item.pendingReveal) {
+    const elementRect = element.getBoundingClientRect();
+    return { x: elementRect.left + elementRect.width / 2, y: elementRect.top + elementRect.height / 2 };
+  }
   const [x, y] = ornamentSlots[item.slot];
   const size = rect.width * (item.unit >= 1000 ? 0.15 : 0.12);
   return {

@@ -13,7 +13,7 @@
     if (widget) {
       widget.style.width = "min(72vw,64vh)";
       widget.style.right = "50%";
-      widget.style.bottom = "50%";
+      widget.style.bottom = "calc(50% + 40px)";
       widget.style.transform = "translate(50%,50%)";
     }
     addEventListener("message", event => {
