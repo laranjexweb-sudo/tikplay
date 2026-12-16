@@ -184,7 +184,7 @@ function createDiamondTreeService(db) {
     const stored = db.getDiamondTreeLiveState(tenant.id);
     const state = activeRoom
       ? normalizeState(stored, activeRoom)
-      : tenant.sessionStarted ? normalizeState(stored, String(stored?.room_id || "")) : emptyState();
+      : normalizeState(stored, String(stored?.room_id || ""));
     tenant.diamondTreeState = state;
     return { settings, state };
   }

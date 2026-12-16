@@ -1,6 +1,6 @@
 # Ranking Natalino de Curtidas
 
-Sobreposição pública vertical 9:16, transparente e sem controles. O visual compacto segue o protótipo `tikplay-curtidas-ranking-transparente.html`: até 35% da largura, linhas com avatar, nome, coração e total, sem cabeçalho ou posição numérica; neve desenhada em Canvas, limitada a 42 partículas.
+Sobreposição pública vertical 9:16, transparente e sem controles. O visual compacto segue o protótipo `tikplay-curtidas-ranking-transparente.html`: até 35% da largura, linhas com avatar, nome, coração e total, sem cabeçalho ou posição numérica; neve desenhada em Canvas com flocos pequenos e opacidade baixa para manter o efeito sutil, ajustável até 120 partículas simultâneas.
 
 ## Dados e ciclo de vida
 
@@ -23,7 +23,7 @@ Persistidas em `tenant_settings.likes_christmas_overlay_settings` e editáveis e
 | tamanho | 100% | 60–180% |
 | posição horizontal / vertical | 4% / 12% | 0–100% |
 | opacidade | 100% | 20–100% |
-| intensidade máxima da neve | 42 | 0–42 partículas |
+| quantidade máxima da neve | 72 | 0–120 partículas |
 | curtidas para neve totalmente dourada | 1.000 | 1–100.000 |
 | inatividade até a neve desaparecer | 5 s | 1–30 s |
 

@@ -3,7 +3,7 @@
 (() => {
   const panel = document.querySelector(".tp-likes-christmas-controls");
   if (!panel) return;
-  const defaults = { enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12, opacity: 1, snow_intensity: 42, gold_threshold: 1000, inactivity_seconds: 5 };
+  const defaults = { enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12, opacity: 1, snow_intensity: 72, gold_threshold: 1000, inactivity_seconds: 5 };
   const status = panel.querySelector("[data-likes-christmas-status]");
   const linkStatus = document.querySelector("[data-likes-christmas-link-status]");
   const preview = document.querySelector("[data-likes-christmas-preview]");
@@ -17,7 +17,8 @@
     for (const output of panel.querySelectorAll("[data-likes-christmas-output]")) {
       const key = output.dataset.likesChristmasOutput;
       const value = settings[key];
-      output.value = key === "opacity" ? `${Math.round(value * 100)}%`
+      output.value = key === "snow_intensity" ? `${value} flocos`
+        : key === "opacity" ? `${Math.round(value * 100)}%`
         : key === "size" ? `${Math.round(value * 100)}%`
           : `${value}%`;
       output.textContent = output.value;

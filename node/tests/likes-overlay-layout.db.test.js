@@ -82,6 +82,18 @@ try {
   assert.throws(() => db.saveGiftRankingOverlayLayout(101, { ...giftRankingSaved, scale: 2.1 }));
   assert.throws(() => db.saveGiftRankingOverlayLayout(101, { ...giftRankingSaved, count: 11 }));
 
+  const christmasLegacySettings = { ...db.DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS, snow_intensity: 42 };
+  db.db.prepare("UPDATE tenant_settings SET likes_christmas_overlay_settings = ? WHERE tenant_id = ?")
+    .run(JSON.stringify(christmasLegacySettings), 101);
+  assert.equal(db.getLikesChristmasOverlaySettings(101).snow_intensity, 120,
+    "migra o antigo máximo de 42 flocos para o novo máximo");
+  assert.equal(db.getLikesChristmasOverlaySettings(202).snow_intensity, 72,
+    "mantém um padrão moderado para novas contas");
+  assert.equal(db.saveLikesChristmasOverlaySettings(101, { ...christmasLegacySettings, snow_intensity: 88 }).snow_intensity, 88);
+  assert.equal(db.getLikesChristmasOverlaySettings(101).snow_intensity, 88,
+    "não reaplica a migração a ajustes novos");
+  assert.throws(() => db.saveLikesChristmasOverlaySettings(101, { ...christmasLegacySettings, snow_intensity: 121 }));
+
   db.saveTenantSettings(101, {
     ...db.getTenantSettings(101),
     pct_dica: 55,
@@ -101,7 +113,7 @@ try {
   assert.deepEqual(db.getLikesOverlayLayout(101, "v2"), expectLayout(75, 20, 0.75, 3));
   assert.deepEqual(db.getPresenterLevelOverlayLayout(101), presenterSaved);
   assert.deepEqual(db.getGiftRankingOverlayLayout(101), giftRankingSaved);
-  console.log("PASS legacy migration, overlay persistence, tenant isolation, bounds validation, and settings coexistence");
+  console.log("PASS legacy migration, Christmas snow settings, overlay persistence, tenant isolation, bounds validation, and settings coexistence");
 } finally {
   db.db.close();
   for (const suffix of ["", "-wal", "-shm"]) {

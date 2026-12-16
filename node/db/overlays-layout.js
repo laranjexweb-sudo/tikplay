@@ -21,8 +21,9 @@ module.exports = function createOverlaysLayoutDb(db) {
   const DEFAULT_GIFT_RANKING_VERTICAL_OVERLAY_LAYOUT = Object.freeze({ x: 0, y: 0, scale: 1 });
   const DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS = Object.freeze({
     enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12,
-    opacity: 1, snow_intensity: 42, gold_threshold: 1000, inactivity_seconds: 5,
+    opacity: 1, snow_intensity: 72, gold_threshold: 1000, inactivity_seconds: 5,
   });
+  const LIKES_CHRISTMAS_SNOW_SETTINGS_VERSION = 2;
 
   function normalizeLikesChristmasOverlaySettings(settings, strict = false) {
     const value = (settings && typeof settings === "object" && !Array.isArray(settings)) ? settings : {};
@@ -41,7 +42,7 @@ module.exports = function createOverlaysLayoutDb(db) {
       x: pickNumber(value.x, defaults.x, 0, 100, strict, "x"),
       y: pickNumber(value.y, defaults.y, 0, 100, strict, "y"),
       opacity: pickNumber(value.opacity, defaults.opacity, 0.2, 1, strict, "opacity"),
-      snow_intensity: Math.round(pickNumber(value.snow_intensity, defaults.snow_intensity, 0, 42, strict, "snow_intensity")),
+      snow_intensity: Math.round(pickNumber(value.snow_intensity, defaults.snow_intensity, 0, 120, strict, "snow_intensity")),
       gold_threshold: Math.round(pickNumber(value.gold_threshold, defaults.gold_threshold, 1, 100000, strict, "gold_threshold")),
       inactivity_seconds: pickNumber(value.inactivity_seconds, defaults.inactivity_seconds, 1, 30, strict, "inactivity_seconds"),
     };
@@ -50,7 +51,20 @@ module.exports = function createOverlaysLayoutDb(db) {
   function getLikesChristmasOverlaySettings(tenantId) {
     const row = db.prepare("SELECT likes_christmas_overlay_settings AS settings_json FROM tenant_settings WHERE tenant_id = ?").get(tenantId);
     if (!row || !row.settings_json) return { ...DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS };
-    try { return normalizeLikesChristmasOverlaySettings(JSON.parse(row.settings_json)); } catch {}
+    try {
+      const stored = JSON.parse(row.settings_json);
+      const storedVersion = Number(stored.likes_christmas_snow_version);
+      if (!Number.isFinite(storedVersion) || storedVersion < LIKES_CHRISTMAS_SNOW_SETTINGS_VERSION) {
+        const previousMax = 42;
+        const oldCount = Math.max(0, Math.min(previousMax,
+          Number.isFinite(Number(stored.snow_intensity)) ? Number(stored.snow_intensity) : previousMax));
+        stored.snow_intensity = Math.round(oldCount * 120 / previousMax);
+        stored.likes_christmas_snow_version = LIKES_CHRISTMAS_SNOW_SETTINGS_VERSION;
+        db.prepare("UPDATE tenant_settings SET likes_christmas_overlay_settings = ? WHERE tenant_id = ?")
+          .run(JSON.stringify(stored), tenantId);
+      }
+      return normalizeLikesChristmasOverlaySettings(stored);
+    } catch {}
     return { ...DEFAULT_LIKES_CHRISTMAS_OVERLAY_SETTINGS };
   }
 
@@ -59,7 +73,7 @@ module.exports = function createOverlaysLayoutDb(db) {
     db.prepare(`
       INSERT INTO tenant_settings (tenant_id, likes_christmas_overlay_settings) VALUES (?, ?)
       ON CONFLICT(tenant_id) DO UPDATE SET likes_christmas_overlay_settings=excluded.likes_christmas_overlay_settings
-    `).run(tenantId, JSON.stringify(normalized));
+    `).run(tenantId, JSON.stringify({ ...normalized, likes_christmas_snow_version: LIKES_CHRISTMAS_SNOW_SETTINGS_VERSION }));
     return normalized;
   }
 

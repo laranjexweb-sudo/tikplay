@@ -11,13 +11,13 @@
   const canvas = document.getElementById("snow");
   const ctx = canvas.getContext("2d", { alpha: true });
   const WINDOW_MS = 5000;
-  const MAX_PARTICLES = 42;
+  const MAX_PARTICLES = 120;
   const users = new Map();
   const recentLikes = [];
   const seenEventIds = new Set();
   const seenEventOrder = [];
   const particles = [];
-  let settings = { enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12, opacity: 1, snow_intensity: 42, gold_threshold: 1000, inactivity_seconds: 5 };
+  let settings = { enabled: true, snow_enabled: true, count: 4, size: 1, x: 4, y: 12, opacity: 1, snow_intensity: 72, gold_threshold: 1000, inactivity_seconds: 5 };
   let width = 0;
   let height = 0;
   let pixelRatio = 1;
@@ -145,7 +145,7 @@
     });
   }
 
-  function applyRanking(list) {
+  function applyRanking(list, markSnowActivity = false) {
     if (!Array.isArray(list)) return;
     // O servidor envia o ranking global autoritativo (até 10). Remover chaves
     // ausentes reconcilia resets durante reconexão sem recriar os nós mantidos.
@@ -158,11 +158,20 @@
       user.element?.remove();
       users.delete(key);
     }
+    const activityNow = markSnowActivity ? performance.now() : 0;
     for (const item of list) {
       const user = currentUser(item || {});
       if (!user) continue;
       const next = Math.max(0, Math.floor(Number(item.likes) || 0));
-      if (next > user.likes) user.likesBumpedAt = performance.now();
+      if (next > user.likes) {
+        user.likesBumpedAt = activityNow || performance.now();
+        if (markSnowActivity) {
+          // O ranking é autoritativo. Se o pacote de atividade não chegar,
+          // qualquer aumento individual ainda mantém a neve ativa.
+          user.last = activityNow;
+          lastActivityAt = activityNow;
+        }
+      }
       user.likes = next;
     }
     renderRanking();
@@ -235,7 +244,7 @@
   }
 
   function newFlake() {
-    return { x: Math.random() * width, y: Math.random() * height * .85, radius: 1.4 + Math.random() * 2.4, speed: 46 + Math.random() * 60, phase: Math.random() * Math.PI * 2, alpha: 0, maxAlpha: .18 + Math.random() * .34, gold: Math.random() };
+    return { x: Math.random() * width, y: Math.random() * height * .85, radius: 1.6 + Math.random() * 2.1, speed: 42 + Math.random() * 58, phase: Math.random() * Math.PI * 2, alpha: 0, maxAlpha: .2 + Math.random() * .3, gold: Math.random() };
   }
 
   function frame(now) {
@@ -256,9 +265,9 @@
     for (let index = particles.length - 1; index >= 0; index--) {
       const flake = particles[index];
       flake.y += flake.speed * scale * dt;
-      flake.x += Math.sin(flake.phase + now / 1600) * 16 * scale * dt;
+      flake.x += Math.sin(flake.phase + now / 1900) * 14 * scale * dt;
       const keep = index < limit;
-      flake.alpha = keep ? Math.min(flake.maxAlpha, flake.alpha + dt * .22) : Math.max(0, flake.alpha - dt * .2);
+      flake.alpha = keep ? Math.min(flake.maxAlpha, flake.alpha + dt * .3) : Math.max(0, flake.alpha - dt * .24);
       if (flake.y > height + 12 || (!keep && flake.alpha <= 0)) { particles.splice(index, 1); continue; }
       if (flake.x < -8) flake.x = width + 8;
       if (flake.x > width + 8) flake.x = -8;
@@ -270,7 +279,7 @@
       if (flake.radius > 2.45) {
         const radius = flake.radius * scale;
         ctx.strokeStyle = ctx.fillStyle;
-        ctx.lineWidth = .65 * scale;
+        ctx.lineWidth = .6 * scale;
         ctx.beginPath();
         ctx.moveTo(flake.x - radius, flake.y); ctx.lineTo(flake.x + radius, flake.y);
         ctx.moveTo(flake.x, flake.y - radius); ctx.lineTo(flake.x, flake.y + radius);
@@ -302,7 +311,7 @@
     socket.onmessage = event => {
       try {
         const message = JSON.parse(event.data);
-        if (message.type === "likes_ranking") applyRanking(message.ranking || []);
+        if (message.type === "likes_ranking") applyRanking(message.ranking || [], true);
         else if (message.type === "likes_christmas_activity") onActivity(message.activity || {});
         else if (message.type === "likes_christmas_settings") applySettings(message.settings || {});
       } catch { /* ignora mensagens fora do contrato da sobreposição */ }
