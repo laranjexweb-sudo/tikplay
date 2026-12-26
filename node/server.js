@@ -13,6 +13,8 @@ const multer = require("multer");
 const db = require("./db");
 const { createDiamondTreeService } = require("./lib/diamond-tree");
 const diamondTree = createDiamondTreeService(db);
+const { createGiftGalleryService } = require("./lib/gift-gallery");
+const giftGallery = createGiftGalleryService(db);
 const auth = require("./auth");
 const corda = require("./lib/corda");
 const contextoPublic = require("./routes/contexto");
@@ -746,6 +748,8 @@ function logAutoResumeWaiting(tenant, user) {
 function logLevelObservationSummary(tenant, observation, levelUpCount) {
   if (!/^(1|true|yes)$/i.test(String(process.env.TIKTOK_LEVEL_DIAGNOSTICS || ""))) return;
   const now = Date.now();
+const giftGallerySummaryAt = new Map();
+const giftGalleryRejectAt = new Map();
   const current = levelDiagnosticWindows.get(tenant.id) || { started_at: now, observations: 0, level_up_count: 0, room_id: "" };
   current.observations++;
   current.level_up_count += Number(levelUpCount) || 0;
@@ -856,6 +860,17 @@ function handleDaemonMessage(msg) {
           tenant.gameState.likes_ranking = [];
           tenant.gameState.likes_ranking_all = [];
           broadcastOverlayEvent(tenant, { type: "likes_ranking", ranking: [], ranking_all: [] });
+        const galleryReset = giftGallery.onLiveSessionStart(tenant, p.room_id, p.new_live === true);
+        if (galleryReset) {
+          const galleryStateMessage = { type: "gift_gallery_state", state: galleryReset.state };
+          broadcastOverlayEvent(tenant, galleryStateMessage);
+          broadcastToClients(tenant.browserClients, galleryStateMessage);
+          logStructuredEvent(tenant, { category: "game", level: "info",
+            event: "gift_gallery.live.reset", code: "GIFT_GALLERY_LIVE_RESET",
+            message: "Galeria limpa para a nova transmissão.",
+            details: { cause: galleryReset.cause, previous_room_id: galleryReset.previous_room_id,
+              room_id: galleryReset.state.room_id } });
+        }
           logStructuredEvent(tenant, { category: "game", level: "info", event: "likes.ranking.reset",
             code: "LIVE_LIKES_RANKING_RESET", message: "Ranking de curtidas reiniciado para a nova transmissão.",
             details: { room_id: String(p.room_id || ""), previous_room_id: previousLikesRoomId,
@@ -959,6 +974,52 @@ function handleDaemonMessage(msg) {
       }
       if (gameMsg.type === "duelo_state") {
         tenant.dueloState = gameMsg;
+      }
+      if (gameMsg.type === "gift_gallery_update") {
+        const result = giftGallery.applyUpdate(tenant, gameMsg);
+        if (!result.accepted) {
+          const now = Date.now();
+          const prior = giftGalleryRejectAt.get(tenant.id);
+          if (prior && now - prior.at < 30000) prior.suppressed_count += 1;
+          else {
+            logStructuredEvent(tenant, { category: "diagnostic", level: "warning",
+              event: "gift_gallery.update.rejected", code: "GIFT_GALLERY_UPDATE_REJECTED",
+              trace_id: result.trace_id || gameMsg.trace_id,
+              message: "Uma atualização da galeria não correspondeu à sessão ativa.",
+              details: { reason: result.reason || "unknown", received_room_id: String(gameMsg.room_id || "").slice(0, 128),
+                active_room_id: String(tenant.currentRoomId || "").slice(0, 128),
+                gift_count: Array.isArray(gameMsg.gifts) ? gameMsg.gifts.length : 0,
+                suppressed_count: prior?.suppressed_count || 0 } });
+            giftGalleryRejectAt.set(tenant.id, { at: now, suppressed_count: 0 });
+          }
+          return;
+        }
+        if (result.changed) {
+          const stateMessage = { type: "gift_gallery_state", state: result.state, trace_id: result.trace_id };
+          broadcastOverlayEvent(tenant, stateMessage);
+          broadcastToClients(tenant.browserClients, stateMessage);
+          const now = Date.now();
+          const last = giftGallerySummaryAt.get(tenant.id) || 0;
+          if (now - last >= 30000) {
+            giftGallerySummaryAt.set(tenant.id, now);
+            logStructuredEvent(tenant, { category: "game", level: "info",
+              event: "gift_gallery.state.updated", trace_id: result.trace_id,
+              message: "Progresso da Galeria de Presentes atualizado.",
+              details: { room_id: result.state.room_id, cycle_id: result.state.cycle_id,
+                total: result.state.total, illuminated: result.state.illuminated,
+                remaining: result.state.remaining } });
+          }
+        }
+        for (const transition of result.transitions) {
+          broadcastOverlayEvent(tenant, transition);
+          broadcastToClients(tenant.browserClients, transition);
+          if (transition.completed) logStructuredEvent(tenant, { category: "game", level: "info",
+            event: "gift_gallery.completed", trace_id: result.trace_id,
+            message: "A galeria oficial de presentes foi concluída.",
+            details: { room_id: transition.room_id, cycle_id: transition.cycle_id,
+              total: transition.total } });
+        }
+        return;
       }
       if (gameMsg.type === "gift_image_cached") {
         const imageUpdate = diamondTree.applyCapturedGiftImage(tenant, gameMsg, GIFT_IMAGES_DIR);
@@ -1211,7 +1272,8 @@ setInterval(() => {
 // ---------------- Layout da sobreposição de ranking de curtidas ----------------
 require("./routes/overlays-layout")(app, { db, auth, getTenant, broadcastToClients, broadcastOverlayEvent, logStructuredEvent });
 require("./routes/diamond-tree")(app, { db, auth, getTenant, logStructuredEvent, broadcastOverlayEvent });
-publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree, liveLikesState });
+require("./routes/gift-gallery")(app, { db, auth, getTenant, giftGallery, broadcastOverlayEvent, logStructuredEvent });
+publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree, liveLikesState, giftGallery });
 
 // ---------------- TTS (voz do servidor) ----------------
 

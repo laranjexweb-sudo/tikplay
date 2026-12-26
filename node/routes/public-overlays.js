@@ -2,7 +2,7 @@ const {
   OVERLAY_IDS, hashCredential, encryptCredential, decryptCredential, createCredential,
 } = require("../lib/public-overlays");
 
-module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant, diamondTree, liveLikesState }) {
+module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant, diamondTree, liveLikesState, giftGallery }) {
   function credentialForTenant(tenantId) {
     let record = db.getOverlayCredentialByTenant(tenantId);
     if (record) {
@@ -102,6 +102,8 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
       if (vertical && !db.hasGiftRankingVerticalOverlayLayout(user.id)) layout = db.getGiftRankingOverlayLayout(user.id);
       const entries = roomId ? db.rankingInteractions({ tenantId: user.id, room_id: roomId, type: "gift", limit: vertical ? 6 : Number(layout.count) || 10 }).ranking : [];
       const events = roomId ? db.queryInteractions({ tenantId: user.id, room_id: roomId, type: "gift", limit: 200 }).events : [];
+    } else if (overlayId === "gift-gallery") {
+      payload = { success: true, ...giftGallery.snapshot(tenant) };
       const identities = new Map();
       for (const event of events) {
         if (event.user_id != null) identities.set(String(event.user_id), event);

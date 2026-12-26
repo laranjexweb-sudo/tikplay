@@ -3,6 +3,7 @@ import os
 import socket
 import ssl
 import time
+import uuid
 
 from TikTokLive import TikTokLiveClient
 from TikTokLive.client.errors import UserOfflineError
@@ -18,6 +19,10 @@ from TikTokLive.events import (
     BarrageEvent,
     LiveEndEvent,
 )
+try:
+    from TikTokLive.events import GiftPanelUpdateEvent
+except ImportError:  # Keep compatibility with TikTokLive releases without this message.
+    GiftPanelUpdateEvent = None
 from TikTokLiveProto.v3.webcast.im import BarrageMessageBarrageType
 from live_gift_images import cache_live_gift_image
 
@@ -53,6 +58,12 @@ class TikTokLiveHandler:
         self._gift_image_tasks = {}
         self.on_live_start_cb = None
         self.on_live_end_cb = None
+        self.on_gift_gallery_cb = None
+        self._gift_gallery_sponsors = {}
+        self._gift_gallery_diag_counts = {}
+        self._gift_gallery_diag_started_at = 0.0
+        self._gift_gallery_diag_reported = False
+        self._gift_gallery_listener_reported = False
 
     def log(self, text: str):
         if self.log_cb:
@@ -392,6 +403,7 @@ class TikTokLiveHandler:
         # transitória, então a reconexão à mesma sala mantém o baseline de likes.
         if new_rid and (room_changed or ended_before_connect):
             self._last_like_total = {}
+            self._gift_gallery_sponsors.clear()
         self._room_id = new_rid
         if new_rid and (not self._live_session_initialized or room_changed or ended_before_connect):
             force_new = bool(ended_before_connect and new_rid == previous_room_id)
@@ -412,10 +424,90 @@ class TikTokLiveHandler:
             return
         self._live_ended = True
         self._connected = False
+        self._gift_gallery_sponsors.clear()
         if self.on_live_end_cb:
             await self.on_live_end_cb(self._room_id)
         self._emit_status("waiting")
         self.log(f"[TikTokLive] Live de @{self.username} encerrada")
+
+    async def _on_gift_panel_update(self, event):
+        """Forward only the official gallery map, never the raw protocol payload."""
+        if not self.on_gift_gallery_cb:
+            self._record_gift_gallery_diagnostic("callback_missing")
+            return
+        gallery = getattr(event, "gallery_data", None)
+        progress = getattr(gallery, "progress", None) if gallery is not None else None
+        if not isinstance(progress, dict) or not progress:
+            self._record_gift_gallery_diagnostic("empty_progress")
+            return
+        room_id = str(getattr(event, "room_id", None) or self._room_id or "").strip()
+        if not room_id or (self._room_id and room_id != str(self._room_id)):
+            self._record_gift_gallery_diagnostic("room_mismatch", room_id=room_id, gift_count=len(progress))
+            return
+        now = time.monotonic()
+        for key, item in list(self._gift_gallery_sponsors.items()):
+            if now - item["at"] > 120:
+                self._gift_gallery_sponsors.pop(key, None)
+        gifts = []
+        for raw_gift_id, title_data in progress.items():
+            try:
+                gift_id = str(int(raw_gift_id))
+                goal_count = max(0, int(getattr(title_data, "goal_count", 0) or 0))
+                sponsor_id = str(max(0, int(getattr(title_data, "current_sponsor_id", 0) or 0)))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            author = None
+            if sponsor_id != "0":
+                sponsor = self._gift_gallery_sponsors.get((room_id, gift_id, sponsor_id))
+                if sponsor and now - sponsor["at"] <= 120:
+                    author = {
+                        "user_id": sponsor_id,
+                        "nickname": sponsor["nickname"],
+                        "avatar": sponsor["avatar"],
+                    }
+            gifts.append({"gift_id": gift_id, "goal_count": goal_count,
+                          "sponsor_id": sponsor_id, "author": author})
+        if not gifts:
+            self._record_gift_gallery_diagnostic("invalid_items", room_id=room_id, gift_count=len(progress))
+            return
+        await self.on_gift_gallery_cb({
+            "room_id": room_id,
+            "period": max(0, int(getattr(gallery, "period", 0) or 0)),
+            "end_time_in_ms": max(0, int(getattr(gallery, "end_time_in_ms", 0) or 0)),
+            "gifts": gifts,
+        })
+        self._record_gift_gallery_diagnostic("forwarded", room_id=room_id, gift_count=len(gifts))
+
+    def _record_gift_gallery_diagnostic(self, result, room_id="", gift_count=0):
+        now = time.monotonic()
+        if not self._gift_gallery_diag_started_at:
+            self._gift_gallery_diag_started_at = now
+        self._gift_gallery_diag_counts[result] = self._gift_gallery_diag_counts.get(result, 0) + 1
+        if self._gift_gallery_diag_reported and now - self._gift_gallery_diag_started_at < 30:
+            return
+        details = {
+            "window_ms": max(0, round((now - self._gift_gallery_diag_started_at) * 1000)),
+            "events_received": sum(self._gift_gallery_diag_counts.values()),
+            "events_forwarded": self._gift_gallery_diag_counts.get("forwarded", 0),
+            "events_empty_progress": self._gift_gallery_diag_counts.get("empty_progress", 0),
+            "events_room_mismatch": self._gift_gallery_diag_counts.get("room_mismatch", 0),
+            "events_callback_missing": self._gift_gallery_diag_counts.get("callback_missing", 0),
+            "events_invalid_items": self._gift_gallery_diag_counts.get("invalid_items", 0),
+            "last_result": str(result),
+            "last_progress_count": max(0, int(gift_count or 0)),
+            "room_id": str(room_id or self._room_id or "")[:128],
+            "suppressed_count": max(0, sum(self._gift_gallery_diag_counts.values()) - 1),
+        }
+        self.log({
+            "text": "Resumo diagnóstico do recebimento da galeria de presentes.",
+            "category": "diagnostic", "level": "debug",
+            "event": "gift_gallery.connector.summary", "source": "python",
+            "trace_id": uuid.uuid4().hex, "code": "GIFT_GALLERY_CONNECTOR_SUMMARY",
+            "details": details,
+        })
+        self._gift_gallery_diag_counts = {}
+        self._gift_gallery_diag_started_at = now
+        self._gift_gallery_diag_reported = True
 
     async def _on_comment(self, event: CommentEvent):
         if not self.on_comment_cb:
@@ -452,6 +544,17 @@ class TikTokLiveHandler:
             return
         repeat_count = max(1, int(getattr(event, "repeat_count", 1) or 1))
         rid, mid = self._event_ids(event)
+        user_id = str(getattr(user, "id", None) or getattr(user, "user_id", None) or "").strip()
+        room_id = str(rid or self._room_id or "")
+        if user_id and gift_id and room_id:
+            self._gift_gallery_sponsors[(room_id, gift_id, user_id)] = {
+                "at": time.monotonic(), "nickname": self._nickname(user)[:100],
+                "avatar": self._avatar(user)[:500],
+            }
+            if len(self._gift_gallery_sponsors) > 1000:
+                oldest = sorted(self._gift_gallery_sponsors, key=lambda key: self._gift_gallery_sponsors[key]["at"])[:200]
+                for key in oldest:
+                    self._gift_gallery_sponsors.pop(key, None)
         await self.on_gift_cb(
             user=self._display_name(user),
             nickname=self._nickname(user),
@@ -648,6 +751,17 @@ class TikTokLiveHandler:
             client.add_listener(FollowEvent, self._on_follow)
             client.add_listener(BarrageEvent, self._on_barrage)
             client.add_listener(GiftEvent, self._on_gift)
+            if GiftPanelUpdateEvent is not None:
+                client.add_listener(GiftPanelUpdateEvent, self._on_gift_panel_update)
+            if not self._gift_gallery_listener_reported:
+                self.log({
+                    "text": "Disponibilidade do listener da Galeria de Presentes verificada.",
+                    "category": "diagnostic", "level": "info",
+                    "event": "gift_gallery.connector.ready", "source": "python",
+                    "code": "GIFT_GALLERY_LISTENER_READY",
+                    "details": {"listener_available": GiftPanelUpdateEvent is not None},
+                })
+                self._gift_gallery_listener_reported = True
             client.add_listener(LikeEvent, self._on_like)
             client.add_listener(JoinEvent, self._on_join)
             try:

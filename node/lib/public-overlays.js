@@ -12,6 +12,7 @@ const OVERLAY_IDS = Object.freeze({
   "diamond-tree": "/overlays/diamond-tree/overlay.html",
   "diamond-tree-progress": "/overlays/diamond-tree/progress.html",
 });
+  "gift-gallery": "/overlays/gift-gallery/overlay.html",
 
 function encryptionKey() {
   return crypto.createHash("sha256").update(String(process.env.OVERLAY_LINK_ENCRYPTION_SECRET || process.env.JWT_SECRET || "tikplay-local-overlay-key-change-me")).digest();
@@ -49,8 +50,66 @@ function publicViewer(item = {}) {
 }
 
 function publicOverlayPayload(overlayId, message = {}) {
+function publicGiftGallerySettings(raw = {}) {
+  const item = raw && typeof raw === "object" ? raw : {};
+  return {
+    visual_theme: ["orbita", "geek_hud", "geek_arcade"].includes(String(item.visual_theme || ""))
+      ? String(item.visual_theme) : "orbita",
+    display_mode: ["normal", "compact"].includes(String(item.display_mode || "")) ? String(item.display_mode) : "normal",
+    enabled: item.enabled !== false,
+    gifts_per_page: Math.max(1, Math.min(5, Math.floor(Number(item.gifts_per_page) || 5))),
+    rotation_seconds: Math.max(3, Math.min(30, Number(item.rotation_seconds) || 6.5)),
+    compact_rotation_seconds: Math.max(2, Math.min(30, Number(item.compact_rotation_seconds) || 4)),
+    compact_scale: Math.max(50, Math.min(100, Math.floor(Number(item.compact_scale) || 85))),
+    compact_show_remaining: item.compact_show_remaining !== false,
+    compact_show_progress: item.compact_show_progress !== false,
+    celebration_seconds: Math.max(1, Math.min(8, Number(item.celebration_seconds) || 3)),
+    finale_seconds: Math.max(2, Math.min(12, Number(item.finale_seconds) || 5.1)),
+    show_names: item.show_names !== false,
+    show_meter: item.show_meter !== false,
+    show_participant_photo: item.show_participant_photo !== false,
+    celebration_enabled: item.celebration_enabled !== false,
+    finale_enabled: item.finale_enabled !== false,
+    particles_enabled: item.particles_enabled !== false,
+    show_diamonds: item.show_diamonds === true,
+    hide_after_complete: item.hide_after_complete === true,
+  };
+}
+
   const type = String(message.type || "");
   if (overlayId === "likes-christmas") {
+  if (overlayId === "gift-gallery") {
+    if (type === "gift_gallery_state") {
+      const state = message.state && typeof message.state === "object" ? message.state : message;
+      const gifts = (Array.isArray(state.gifts) ? state.gifts : []).slice(0, 500).map(item => {
+        const image = String(item.image || "");
+        return {
+          gift_id: String(item.gift_id || "").slice(0, 80),
+          name: String(item.name || "Presente").slice(0, 100),
+          image: /^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image) ? image : "",
+          diamonds: Math.max(0, Math.floor(Number(item.diamonds) || 0)),
+          lit: item.lit === true,
+        };
+      }).filter(item => item.gift_id);
+      const illuminated = gifts.filter(item => item.lit).length;
+      return { type, state: { room_id: String(state.room_id || "").slice(0, 128),
+        cycle_id: String(state.cycle_id || "unknown").slice(0, 100), total: gifts.length,
+        illuminated, remaining: Math.max(0, gifts.length - illuminated),
+        progress: gifts.length ? Math.round(illuminated * 100 / gifts.length) : 0,
+        gifts, updated_at: Math.max(0, Number(state.updated_at) || 0) } };
+    }
+    if (type === "gift_gallery_illuminated") {
+      return { type, event_id: String(message.event_id || "").slice(0, 100),
+        trace_id: String(message.trace_id || "").slice(0, 100),
+        room_id: String(message.room_id || "").slice(0, 128), cycle_id: String(message.cycle_id || "").slice(0, 100),
+        gift_id: String(message.gift_id || "").slice(0, 80), gift_name: String(message.gift_name || "Presente").slice(0, 100),
+        nickname: String(message.nickname || "Participante").slice(0, 100),
+        avatar: String(message.avatar || "").slice(0, 500),
+        illuminated: Math.max(0, Number(message.illuminated) || 0), total: Math.max(0, Number(message.total) || 0),
+        completed: message.completed === true };
+    }
+    if (type === "gift_gallery_settings") return { type, settings: publicGiftGallerySettings(message.settings) };
+  }
     if (type === "likes_ranking") {
       const clean = list => (Array.isArray(list) ? list : []).slice(0, 10).map(item => ({
         user_id: String(item.user_id || "").slice(0, 100),

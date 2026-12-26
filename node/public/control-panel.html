@@ -244,6 +244,7 @@
 <link rel="stylesheet" href="/ui/tikplay-theme.css">
 <link rel="stylesheet" href="/ui/tikplay-panels.css">
 <link rel="stylesheet" href="/ui/tikplay-streamer-reference.css">
+<link rel="stylesheet" href="/ui/tikplay-gift-gallery.css?v=20261228-v6">
 <link rel="stylesheet" href="/ui/tikplay-streamer-model.css?v=20261211-overlay-preview-width">
 <link rel="stylesheet" href="/ui/tikplay-diamond-tree.css?v=20261215-v1">
 <link rel="stylesheet" href="/ui/tikplay-christmas-likes.css?v=20261215-v6">
@@ -585,6 +586,49 @@
               <section class="nb-card tp-overlay-controls-card tp-diamond-tree-settings" aria-labelledby="diamondTreeProgressInfoTitle">
                 <div class="tp-overlay-controls-toolbar"><h3 id="diamondTreeProgressInfoTitle">Meta compartilhada</h3></div>
                 <p class="text-secondary mb-0">Esta barra acompanha a mesma meta individual e o mesmo total de diamantes da Árvore dos Presentes. Configure a quantidade de diamantes por luz no cartão principal da árvore.</p>
+            <div class="tp-overlay-row tp-gift-gallery-row" data-gift-gallery>
+              <section class="nb-card tp-overlay-card tp-gift-gallery-preview-card">
+                <h3 data-gallery-preview-title>Galeria de Presentes · Órbita</h3>
+                <p class="text-secondary">Acompanhe os presentes da galeria oficial do TikTok e destaque quem iluminar cada um.</p>
+                <div class="tp-overlay-preview tp-gift-gallery-preview" data-gallery-preview-frame><iframe data-gift-gallery-preview title="Prévia da Galeria de Presentes" src="/overlays/gift-gallery/overlay.html?demo=1&amp;preview=1&amp;rev=gift-gallery-20261228-v16" loading="lazy" style="border:0;pointer-events:none"></iframe></div>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button class="btn btn-nb btn-dark" type="button" data-gallery-open>Abrir sobreposição</button>
+                  <button class="btn btn-nb btn-primary" type="button" data-gallery-copy>Copiar link permanente / OBS</button>
+                </div>
+                <p class="text-secondary mt-2 mb-0" data-gallery-status-message role="status" aria-live="polite"></p>
+                <div class="d-flex gap-2 flex-wrap mt-2">
+                  <button class="btn btn-nb btn-dark btn-sm" type="button" data-gallery-simulate>Simular iluminação</button>
+                  <button class="btn btn-nb btn-dark btn-sm" type="button" data-gallery-simulate-complete>Simular galeria completa</button>
+                </div>
+              </section>
+              <section class="nb-card tp-overlay-controls-card tp-gift-gallery-controls" aria-labelledby="giftGallerySettingsTitle">
+                <div class="tp-overlay-controls-toolbar"><h3 id="giftGallerySettingsTitle" data-gallery-theme-title>Ajustes · Galeria Órbita</h3><button class="btn btn-nb btn-dark btn-sm" type="button" data-gallery-reset>Restaurar padrão</button></div>
+                <div class="tp-gift-gallery-settings-grid">
+                  <div class="tp-gift-gallery-mode-field"><span>Formato de exibição</span><div class="tp-gift-gallery-mode-picker" role="group" aria-label="Formato da sobreposição"><button type="button" data-gallery-mode-choice="normal" aria-pressed="true"><i class="tp-gallery-mode-icon tp-gallery-mode-wide" aria-hidden="true"></i><span>Normal</span><small>Vários presentes · 1000 × 310</small></button><button type="button" data-gallery-mode-choice="compact" aria-pressed="false"><i class="tp-gallery-mode-icon tp-gallery-mode-square" aria-hidden="true"></i><span>Compacto</span><small>Um presente · 300 × 300</small></button></div><input type="hidden" data-gallery-setting="display_mode" value="normal"></div>
+                  <label>Tema da galeria<select class="form-select form-select-sm" data-gallery-setting="visual_theme"><option value="orbita">Órbita · atual</option><option value="geek_hud">Geek · HUD</option><option value="geek_arcade">Geek · Arcade</option></select></label>
+                  <label><input type="checkbox" data-gallery-setting="enabled"> Habilitar sobreposição</label>
+                  <label data-gallery-mode-only="normal"><input type="checkbox" data-gallery-setting="show_meter"> Mostrar medidor</label>
+                  <label><input type="checkbox" data-gallery-setting="show_names"> Mostrar nomes dos presentes</label>
+                  <label data-gallery-mode-only="compact"><input type="checkbox" data-gallery-setting="compact_show_remaining"> Mostrar quantidade restante</label>
+                  <label data-gallery-mode-only="compact"><input type="checkbox" data-gallery-setting="compact_show_progress"> Mostrar barra de progresso</label>
+                  <label><input type="checkbox" data-gallery-setting="show_participant_photo"> Mostrar foto do participante</label>
+                  <label><input type="checkbox" data-gallery-setting="celebration_enabled"> Animação de iluminação</label>
+                  <label><input type="checkbox" data-gallery-setting="finale_enabled"> Animação de conclusão</label>
+                  <label><input type="checkbox" data-gallery-setting="particles_enabled"> Partículas luminosas</label>
+                  <label data-gallery-mode-only="normal"><input type="checkbox" data-gallery-setting="show_diamonds"> Mostrar valor em moedas</label>
+                  <label><input type="checkbox" data-gallery-setting="hide_after_complete"> Ocultar após conclusão</label>
+                  <label data-gallery-mode-only="normal">Presentes por página<select class="form-select form-select-sm" data-gallery-setting="gifts_per_page"><option value="1">1 presente</option><option value="2">2 presentes</option><option value="3">3 presentes</option><option value="4">4 presentes</option><option value="5">5 presentes</option></select></label>
+                  <label data-gallery-mode-only="normal">Rotação (segundos)<input class="form-control form-control-sm" type="number" min="3" max="30" step="0.5" data-gallery-setting="rotation_seconds"></label>
+                  <label data-gallery-mode-only="compact">Trocar presente a cada (segundos)<input class="form-control form-control-sm" type="number" min="2" max="30" step="0.5" data-gallery-setting="compact_rotation_seconds"></label>
+                  <label data-gallery-mode-only="compact">Tamanho da sobreposição <input class="form-range" type="range" min="50" max="100" step="5" data-gallery-setting="compact_scale"><output data-gallery-setting-value="compact_scale">85%</output></label>
+                  <label>Duração da conquista (segundos)<input class="form-control form-control-sm" type="number" min="1" max="8" step="0.5" data-gallery-setting="celebration_seconds"></label>
+                  <label>Duração do grande final (segundos)<input class="form-control form-control-sm" type="number" min="2" max="12" step="0.1" data-gallery-setting="finale_seconds"></label>
+                </div>
+                <button class="btn btn-nb btn-primary mt-3" type="button" data-gallery-save>Salvar ajustes agora</button>
+                <p class="text-secondary mb-0 mt-2">As alterações também são salvas automaticamente após uma breve pausa.</p>
+                <p class="text-secondary mb-0 mt-2" data-gallery-settings-status role="status" aria-live="polite">Carregando ajustes…</p>
+              </section>
+            </div>
               </section>
             </div>
             <div class="tp-overlay-row">
@@ -4929,6 +4973,7 @@ function setupThemedSelects() {
         state.typeahead = query;
         clearTimeout(state.typeaheadTimer);
         state.typeaheadTimer = setTimeout(() => { state.typeahead = ""; }, 700);
+<script src="/ui/panel-gift-gallery.js?v=20261228-v6"></script>
         const start = Math.max(0, select.selectedIndex + 1);
         const ordered = [...options.slice(start), ...options.slice(0, start)];
         const match = ordered.find(option => !optionIsDisabled(option) && (option.label || option.textContent.trim()).toLocaleLowerCase().startsWith(query));

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>TikPlay • Galeria de Presentes Órbita</title>
+  <link rel="stylesheet" href="/overlays/gift-gallery/orbita.css?v=20261228-v9">
+  <link rel="stylesheet" href="/overlays/gift-gallery/geek.css?v=20261228-v5">
+  <link rel="stylesheet" href="/overlays/gift-gallery/compact.css?v=20261228-v7">
+</head>
+<body>
+  <main>
+    <nav><b>Tik<span>Play</span></b>Órbita • Galeria de presentes</nav>
+    <section id="gallery" aria-live="polite">
+      <div id="stars" aria-hidden="true"></div>
+      <div class="core" id="meter">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs><linearGradient id="aurora" x2="1" y2="1"><stop stop-color="#a279ff"/><stop offset="1" stop-color="#6bffff"/></linearGradient></defs>
+          <g fill="none" stroke-width="4" transform="rotate(-90 50 50)">
+            <circle cx="50" cy="50" r="43" stroke="#ffffff20"/>
+            <circle id="fill" cx="50" cy="50" r="43" pathLength="100" stroke-linecap="round" stroke="url(#aurora)"/>
+          </g>
+        </svg>
+        <div id="score"></div>
+      </div>
+      <header>Galeria de presentes<span>✦ ÓRBITA</span></header>
+      <div class="geek-progress" aria-hidden="true"><div id="geekProgressFill"></div></div>
+      <div class="row" id="giftRow"></div>
+      <footer><span id="left"></span><div id="dots"></div></footer>
+      <aside id="celebration" hidden aria-live="polite"></aside>
+      <div id="compactView" class="compact-view" hidden aria-live="polite">
+        <div class="compact-title">GALERIA</div>
+        <div class="compact-scene">
+          <div class="compact-beam" aria-hidden="true"></div>
+          <div class="compact-gift" id="compactGift"></div>
+        </div>
+        <div class="compact-pedestal" aria-hidden="true"><i></i><b></b></div>
+        <div class="compact-name" id="compactName"></div>
+        <div class="compact-caption" id="compactCaption"></div>
+        <div class="compact-progress" id="compactProgress" aria-hidden="true"><i id="compactProgressFill"></i></div>
+        <div class="compact-stars" aria-hidden="true">✦　·　✧</div>
+      </div>
+    </section>
+  </main>
+  <script src="/ui/gift-name-pt.js?v=20261228-v1"></script>
+  <script src="/ui/gift-image.js?v=20261210-v1"></script>
+  <script src="/overlays/gift-gallery/overlay.js?v=20261228-v7"></script>
+</body>
+</html>

@@ -17,6 +17,7 @@ const gamesStateDb = require("./db/games-state")(db);
 const soundLibraryDb = require("./db/sound-library")(db);
 const publicOverlaysDb = require("./db/public-overlays")(db);
 const diamondTreeDb = require("./db/diamond-tree")(db);
+const giftGalleryDb = require("./db/gift-gallery")(db);
 
 const DEFAULT_SETTINGS = {
   apenas_seguidores: false,
@@ -726,6 +727,12 @@ CREATE TABLE IF NOT EXISTS diamond_tree_state (
 try { db.exec("ALTER TABLE diamond_tree_state ADD COLUMN sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500"); } catch {}
 
 const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+CREATE TABLE IF NOT EXISTS gift_gallery_state (
+  tenant_id INTEGER PRIMARY KEY,
+  settings_json TEXT NOT NULL DEFAULT '{}',
+  state_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL DEFAULT 0
+);
 
 function makeRoomCode(len = 8) {
   let code = "";
@@ -988,6 +995,7 @@ module.exports = {
   createUser,
   createInvite,
   getInviteByToken,
+  ...giftGalleryDb,
   listInvites,
   revokeInvite,
   validateInvite,

@@ -1,0 +1,361 @@
+/* Square presentation layer. Normal gallery rules remain unchanged unless the
+   display mode class is present. Container-query units follow the same square. */
+body.mode-compact {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: transparent;
+}
+body.mode-compact main { width: min(94vw, 430px); }
+body.mode-compact nav { display: none; }
+body.mode-compact #gallery {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  overflow: hidden;
+  transform: scale(var(--compact-scale, .85));
+  transform-origin: center;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 86%, #552e9152, transparent 52%),
+    radial-gradient(ellipse at 50% 14%, #20386c88, transparent 54%),
+    linear-gradient(145deg, #101934, #090c1e 58%, #1d1640);
+  box-shadow: inset 0 0 0 .55cqw #a1eaff35, inset 0 0 8cqw #8069ff16;
+}
+body.mode-compact #gallery::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 78%, transparent 40%, #8c80ff10 72%, transparent 100%);
+}
+body.mode-compact #stars { z-index: -1; opacity: .78; }
+body.mode-compact #stars i { width: .8cqw; box-shadow: 0 0 1.5cqw #dbeaff90; }
+body.mode-compact .core,
+body.mode-compact header,
+body.mode-compact .geek-progress,
+body.mode-compact .row,
+body.mode-compact footer,
+body.mode-compact #celebration { display: none !important; }
+body.mode-compact .compact-view {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 13% 50% 12% 9% 4% 1fr;
+  justify-items: center;
+  align-items: center;
+  padding: 6% 9% 5%;
+  overflow: hidden;
+  color: #f3f2ff;
+  text-align: center;
+  --compact-a: #87faff;
+  --compact-b: #bd8aff;
+  background: radial-gradient(ellipse at 50% 52%, #35276930, transparent 62%);
+}
+body.mode-compact .compact-title {
+  align-self: start;
+  color: var(--compact-a);
+  font: 850 8cqw/1 system-ui, sans-serif;
+  letter-spacing: .75cqw;
+  text-shadow: 0 0 2.4cqw color-mix(in srgb, var(--compact-a) 42%, transparent);
+}
+body.mode-compact .compact-scene {
+  position: relative;
+  width: 84%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+body.mode-compact .compact-gift {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 58%;
+  height: 68%;
+  place-items: center;
+  transform-origin: center 72%;
+  filter: drop-shadow(0 1.2cqw 1.8cqw #02051aa8);
+}
+body.mode-compact .compact-gift .art {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-size: 28cqw;
+  animation: none;
+}
+body.mode-compact .compact-gift .art img { object-fit: contain; }
+body.mode-compact .compact-enter { animation: compact-arrive .46s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes compact-arrive { from { opacity: 0; transform: translateY(4%) scale(.78); } to { opacity: 1; transform: translateY(0) scale(1); } }
+body.mode-compact .compact-beam {
+  position: absolute;
+  z-index: 0;
+  left: 18%; right: 18%; top: 3%; bottom: 8%;
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--compact-a) 48%, transparent), transparent 85%);
+  opacity: .22;
+}
+body.mode-compact .compact-pedestal {
+  position: absolute;
+  z-index: 1;
+  left: 17%; right: 17%; bottom: 4%; height: 15%;
+  display: grid; place-items: center;
+}
+body.mode-compact .compact-pedestal i {
+  position: absolute;
+  width: 100%; height: 35%; bottom: 4%;
+  border: .7cqw solid color-mix(in srgb, var(--compact-a) 90%, white);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--compact-a) 65%, white), transparent 68%);
+  box-shadow: 0 0 4cqw color-mix(in srgb, var(--compact-a) 68%, transparent), inset 0 0 2cqw #ffffff88;
+}
+body.mode-compact .compact-pedestal b {
+  position: absolute;
+  width: 38%; height: 44%; bottom: 0;
+  border-radius: 0 0 1.5cqw 1.5cqw;
+  background: linear-gradient(90deg, #17254f, #92eaff, #34366f);
+  box-shadow: 0 .5cqw 1.5cqw #02041c;
+}
+body.mode-compact .compact-name {
+  width: 100%; max-width: 100%; align-self: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #fff; font: 760 6.7cqw/1.1 system-ui, sans-serif; letter-spacing: -.2cqw;
+  text-shadow: 0 0 1.5cqw #8e7cff70;
+}
+body.mode-compact .compact-caption {
+  min-height: 1em; color: #cbd3eb; font: 650 3.7cqw/1.1 system-ui, sans-serif;
+}
+body.mode-compact .compact-progress {
+  align-self: start; width: 72%; height: 2.2cqw; min-height: 3px;
+  overflow: hidden; border-radius: 99px; background: #ffffff24;
+  box-shadow: inset 0 0 0 .3cqw #ffffff18;
+}
+body.mode-compact .compact-progress[hidden] { visibility: hidden; }
+body.mode-compact .compact-progress i {
+  display: block; width: 0; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--compact-b), var(--compact-a));
+  box-shadow: 0 0 1.8cqw var(--compact-a);
+  transition: width .55s ease;
+}
+body.mode-compact .compact-stars {
+  position: absolute; right: 7%; bottom: 4%; color: var(--compact-a);
+  font: 500 3.5cqw monospace; opacity: .45; pointer-events: none;
+}
+body.mode-compact .compact-spark {
+  position: absolute; left: 50%; top: 52%; z-index: 5;
+  width: 1.2cqw; height: 1.2cqw; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 2.5cqw 1cqw var(--compact-a);
+  animation: compact-spark .9s ease-out both;
+  transform: rotate(var(--spark-angle)) translateX(0);
+  pointer-events: none;
+}
+body.mode-compact .compact-view.compact-celebrating .compact-gift {
+  animation: compact-celebrate .82s cubic-bezier(.2,.78,.25,1) both;
+  filter: drop-shadow(0 0 5cqw var(--compact-a));
+}
+body.mode-compact .compact-view.compact-celebrating .compact-pedestal {
+  animation: compact-ring-pulse .82s ease-out both;
+}
+body.mode-compact .compact-view.compact-celebrating .compact-name {
+  animation: compact-label-arrive .42s ease-out both;
+}
+@keyframes compact-celebrate {
+  0% { opacity: .72; transform: scale(.7) translateY(5%); }
+  58% { opacity: 1; transform: scale(1.13) translateY(-2%); }
+  78% { transform: scale(.97) translateY(0); }
+  100% { transform: scale(1) translateY(0); }
+}
+@keyframes compact-ring-pulse {
+  0% { opacity: .55; filter: brightness(.85); }
+  52% { opacity: 1; filter: brightness(1.8); }
+  100% { opacity: 1; filter: brightness(1); }
+}
+@keyframes compact-label-arrive {
+  from { opacity: .5; transform: translateY(16%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes compact-spark { to { opacity: 0; transform: rotate(var(--spark-angle)) translateX(25cqw) scale(.35); } }
+body.mode-compact .compact-final { --compact-a: #ffe18a; --compact-b: #ff9b52; }
+body.mode-compact .compact-final .compact-gift { filter: drop-shadow(0 0 5cqw #ffd878aa); }
+body.mode-compact .compact-final .compact-name { color: #ffe7a8; }
+
+/* Composição 1×1 alinhada ao protótipo Mini: arte contida, rótulos livres e
+   decoração específica de cada tema, sem pedestal compartilhado. */
+body.mode-compact .compact-view {
+  display: block;
+  padding: 0;
+}
+body.mode-compact .compact-title {
+  position: absolute;
+  top: 5.5%; left: 7%; right: 7%;
+  align-self: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.mode-compact .compact-scene {
+  position: absolute;
+  top: 14%; left: 18%;
+  width: 64%; height: 53%;
+}
+body.mode-compact .compact-gift {
+  width: 70%;
+  height: 82%;
+  transform: translateY(-2%);
+}
+body.mode-compact .compact-name {
+  position: absolute;
+  left: 5%; right: 5%; bottom: 20%;
+  width: auto; max-width: none;
+  align-self: auto;
+}
+body.mode-compact .compact-caption {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 12%;
+}
+body.mode-compact .compact-progress {
+  position: absolute;
+  left: 14%; bottom: 6%;
+  align-self: auto;
+  width: 72%;
+}
+body.mode-compact .compact-stars { bottom: 3%; }
+body.mode-compact.theme-geek-hud .compact-beam,
+body.mode-compact.theme-geek-hud .compact-pedestal,
+body.mode-compact.theme-geek-arcade .compact-beam,
+body.mode-compact.theme-geek-arcade .compact-pedestal { display: none; }
+body.mode-compact.theme-geek-hud .compact-scene::before,
+body.mode-compact.theme-geek-hud .compact-scene::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 12%; height: 12%;
+  pointer-events: none;
+}
+body.mode-compact.theme-geek-hud .compact-scene::before {
+  top: 10%; left: 0;
+  border-top: .8cqw solid var(--compact-a);
+  border-left: .8cqw solid var(--compact-a);
+}
+body.mode-compact.theme-geek-hud .compact-scene::after {
+  right: 0; bottom: 10%;
+  border-right: .8cqw solid var(--compact-b);
+  border-bottom: .8cqw solid var(--compact-b);
+}
+body.mode-compact.theme-geek-arcade .compact-stars {
+  right: 8%; bottom: 27%;
+  color: var(--compact-a);
+  opacity: .9;
+  text-shadow: -47cqw 8cqw var(--compact-a), -34cqw -5cqw #fff, -7cqw 9cqw var(--compact-b);
+}
+
+/* Órbita replica as geometrias do cartão .orbit do protótipo Mini. */
+body.mode-compact.theme-orbita #gallery {
+  clip-path: none;
+  border-radius: 22%;
+  background: linear-gradient(145deg, #81eafa, #252757 45%, #9677f5);
+  box-shadow: none;
+}
+body.mode-compact.theme-orbita #gallery::before {
+  inset: 1cqw;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at bottom, #492782, transparent 66%),
+    radial-gradient(#ffffff5c .4cqw, transparent .6cqw) 0 0 / 17cqw 19cqw,
+    #0b1130;
+}
+body.mode-compact.theme-orbita .compact-view { background: transparent; }
+body.mode-compact.theme-orbita .compact-title { top: 4%; }
+body.mode-compact.theme-orbita .compact-scene {
+  top: 15%; left: 26%;
+  width: 48%; height: 48%;
+}
+body.mode-compact.theme-orbita .compact-gift {
+  width: 100%; height: 100%;
+  transform: none;
+}
+body.mode-compact.theme-orbita .compact-name { bottom: 22%; }
+body.mode-compact.theme-orbita .compact-caption { bottom: 13%; }
+body.mode-compact.theme-orbita .compact-progress { bottom: 6.8%; height: 3%; }
+body.mode-compact.theme-orbita .compact-beam { display: none; }
+body.mode-compact.theme-orbita .compact-pedestal {
+  position: absolute;
+  z-index: 1;
+  inset: 57% 20% 34%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  border: .65cqw solid var(--compact-a);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #e1ffff 0, #83eaff99 25%, #6047cc33 63%);
+  box-shadow: 0 0 5cqw #80ddff88, inset 0 0 3cqw #a185ffb3;
+}
+body.mode-compact.theme-orbita .compact-pedestal::before {
+  content: "";
+  position: absolute;
+  inset: -36cqw -6cqw 45%;
+  background: linear-gradient(transparent, #76dfff17 62%, #9afcff47);
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  pointer-events: none;
+}
+body.mode-compact.theme-orbita .compact-pedestal::after {
+  content: "";
+  position: absolute;
+  inset: 14% 9%;
+  border: .4cqw solid #e4d7ffbb;
+  border-radius: 50%;
+  pointer-events: none;
+}
+body.mode-compact.theme-orbita .compact-pedestal i,
+body.mode-compact.theme-orbita .compact-pedestal b { display: none; }
+body.mode-compact.theme-orbita .compact-final .compact-pedestal {
+  box-shadow: 0 0 5cqw #ffc46199, inset 0 0 3cqw #ffbe67;
+}
+
+body.mode-compact.theme-geek-hud #gallery,
+body.mode-compact.theme-geek-arcade #gallery {
+  border-radius: 0;
+  clip-path: var(--cut);
+  background: linear-gradient(120deg, var(--a), #394266 28%, #343557 63%, var(--b));
+}
+body.mode-compact.theme-geek-hud #gallery::before,
+body.mode-compact.theme-geek-arcade #gallery::before {
+  inset: .6cqw; clip-path: var(--cut);
+  background: linear-gradient(105deg, #5967ff14, transparent 60%), #080e20;
+}
+body.mode-compact.theme-geek-hud .compact-view,
+body.mode-compact.theme-geek-arcade .compact-view { inset: .8cqw; }
+body.mode-compact.theme-geek-hud .compact-title { font-family: monospace; letter-spacing: .35cqw; }
+body.mode-compact.theme-geek-hud .compact-progress {
+  border-radius: 0;
+  mask: repeating-linear-gradient(110deg, #000 0 3.1cqw, transparent 3.1cqw 3.7cqw);
+}
+body.mode-compact.theme-geek-hud .compact-pedestal i { border-radius: 0; }
+body.mode-compact.theme-geek-arcade #gallery { --a: #ffde62; --b: #ff60af; --panel: #241341; }
+body.mode-compact.theme-geek-arcade #gallery::before {
+  background: repeating-linear-gradient(#0000 0 .7cqw, #11071e44 .7cqw 1cqw), #241341;
+}
+body.mode-compact.theme-geek-arcade .compact-title,
+body.mode-compact.theme-geek-arcade .compact-name { font-family: monospace; }
+body.mode-compact.theme-geek-arcade .compact-title { text-shadow: .7cqw .7cqw #b32780; }
+body.mode-compact.theme-geek-arcade .compact-pedestal i {
+  border-radius: 0; border-width: 1cqw; box-shadow: none;
+}
+body.mode-compact.theme-geek-arcade .compact-progress {
+  border-radius: 0;
+  mask: repeating-linear-gradient(90deg, #000 0 4cqw, transparent 4cqw 4.7cqw);
+}
+body.mode-compact.theme-geek-arcade .compact-progress i { border-radius: 0; }
+body.live.mode-compact { display: block; }
+body.live.mode-compact main { width: min(100%, 100svh); margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) {
+  body.mode-compact .compact-enter, body.mode-compact .compact-spark,
+  body.mode-compact .compact-view.compact-celebrating .compact-gift,
+  body.mode-compact .compact-view.compact-celebrating .compact-pedestal,
+  body.mode-compact .compact-view.compact-celebrating .compact-name { animation: none; }
+  body.mode-compact .compact-progress i { transition: none; }
+}
