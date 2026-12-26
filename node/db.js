@@ -722,18 +722,17 @@ CREATE TABLE IF NOT EXISTS diamond_tree_state (
   event_ids_json TEXT NOT NULL DEFAULT '[]',
   updated_at INTEGER NOT NULL DEFAULT 0
 );
-`);
-
-try { db.exec("ALTER TABLE diamond_tree_state ADD COLUMN sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500"); } catch {}
-
-const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 CREATE TABLE IF NOT EXISTS gift_gallery_state (
   tenant_id INTEGER PRIMARY KEY,
   settings_json TEXT NOT NULL DEFAULT '{}',
   state_json TEXT NOT NULL DEFAULT '{}',
   updated_at INTEGER NOT NULL DEFAULT 0
 );
+`);
 
+try { db.exec("ALTER TABLE diamond_tree_state ADD COLUMN sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500"); } catch {}
+
+const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function makeRoomCode(len = 8) {
   let code = "";
   const bytes = crypto.randomBytes(len);
