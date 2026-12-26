@@ -176,7 +176,10 @@ assert.match(galleryCss, /\.row\{gap:1\.2cqw\}[\s\S]*?\.row>\.tile\{flex:0 1 11c
 assert.match(galleryCss, /\.tile\.marquee \.tile-name-track\{margin:0;animation:gift-name-marquee[^}]+\.35s infinite\}/, "long-name scrolling begins promptly while remaining inside the tile");
 assert.match(overlayJs, /icon_local:\s*gift\?\.icon_local\s*\|\|\s*gift\?\.image/, "live snapshot image paths reach the shared gift image resolver");
 assert.match(html, /orbita\.css\?v=20261228-v9/);
-assert.match(html, /geek\.css\?v=20261228-v5/);
+assert.match(html, /geek\.css\?v=20261229-v7/);
+assert.match(geekCss, /\.theme-geek-hud \.art,[\s\S]*?width:\s*min\(100%,\s*14\.5cqw\);[\s\S]*?height:\s*14\.5cqw;/, "normal Geek gift artwork expands to use more of its card area");
+assert.match(geekCss, /\.theme-geek-arcade \.row\s*\{[\s\S]*?height:\s*22cqw;/, "Geek Arcade reserves enough row height for the larger gift artwork");
+assert.match(geekCss, /\.theme-geek-hud \.row > \.tile,[\s\S]*?flex:\s*1 1 0;[\s\S]*?width:\s*auto;[\s\S]*?max-width:\s*none;/, "Geek cards override the later narrow Orbit column width and fill the row");
 assert.match(overlayJs, /theme-geek-arcade/);
 assert.match(overlayJs, /function renderCompact\(/);
 assert.match(overlayJs, /function nextCompactGift\(/);
