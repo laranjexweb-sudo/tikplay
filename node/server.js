@@ -840,6 +840,17 @@ function handleDaemonMessage(msg) {
         const entriesBefore = tenant.likesByUser instanceof Map ? tenant.likesByUser.size : 0;
         const restoredState = tenant.likesStateRestored === true;
         if (p.room_id) tenant.currentRoomId = String(p.room_id);
+        const galleryReset = giftGallery.onLiveSessionStart(tenant, p.room_id, p.new_live === true);
+        if (galleryReset) {
+          const galleryStateMessage = { type: "gift_gallery_state", state: galleryReset.state };
+          broadcastOverlayEvent(tenant, galleryStateMessage);
+          broadcastToClients(tenant.browserClients, galleryStateMessage);
+          logStructuredEvent(tenant, { category: "game", level: "info",
+            event: "gift_gallery.live.reset", code: "GIFT_GALLERY_LIVE_RESET",
+            message: "Galeria limpa para a nova transmissão.",
+            details: { cause: galleryReset.cause, previous_room_id: galleryReset.previous_room_id,
+              room_id: galleryReset.state.room_id } });
+        }
         const treeReset = diamondTree.onLiveSessionStart(tenant, p);
         if (treeReset.reset) {
           logStructuredEvent(tenant, {
@@ -860,17 +871,6 @@ function handleDaemonMessage(msg) {
           tenant.gameState.likes_ranking = [];
           tenant.gameState.likes_ranking_all = [];
           broadcastOverlayEvent(tenant, { type: "likes_ranking", ranking: [], ranking_all: [] });
-        const galleryReset = giftGallery.onLiveSessionStart(tenant, p.room_id, p.new_live === true);
-        if (galleryReset) {
-          const galleryStateMessage = { type: "gift_gallery_state", state: galleryReset.state };
-          broadcastOverlayEvent(tenant, galleryStateMessage);
-          broadcastToClients(tenant.browserClients, galleryStateMessage);
-          logStructuredEvent(tenant, { category: "game", level: "info",
-            event: "gift_gallery.live.reset", code: "GIFT_GALLERY_LIVE_RESET",
-            message: "Galeria limpa para a nova transmissão.",
-            details: { cause: galleryReset.cause, previous_room_id: galleryReset.previous_room_id,
-              room_id: galleryReset.state.room_id } });
-        }
           logStructuredEvent(tenant, { category: "game", level: "info", event: "likes.ranking.reset",
             code: "LIVE_LIKES_RANKING_RESET", message: "Ranking de curtidas reiniciado para a nova transmissão.",
             details: { room_id: String(p.room_id || ""), previous_room_id: previousLikesRoomId,

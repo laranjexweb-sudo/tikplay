@@ -95,6 +95,8 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
       const activeRoom = tenant.sessionStarted ? String(tenant.currentRoomId || "") : "";
       const snapshot = diamondTree.snapshot(tenant, activeRoom);
       payload = { success: true, settings: snapshot.settings, state: snapshot.state };
+    } else if (overlayId === "gift-gallery") {
+      payload = { success: true, ...giftGallery.snapshot(tenant) };
     } else {
       const vertical = overlayId === "gifts-v4";
       const roomId = String(tenant.currentRoomId || "");
@@ -102,8 +104,6 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
       if (vertical && !db.hasGiftRankingVerticalOverlayLayout(user.id)) layout = db.getGiftRankingOverlayLayout(user.id);
       const entries = roomId ? db.rankingInteractions({ tenantId: user.id, room_id: roomId, type: "gift", limit: vertical ? 6 : Number(layout.count) || 10 }).ranking : [];
       const events = roomId ? db.queryInteractions({ tenantId: user.id, room_id: roomId, type: "gift", limit: 200 }).events : [];
-    } else if (overlayId === "gift-gallery") {
-      payload = { success: true, ...giftGallery.snapshot(tenant) };
       const identities = new Map();
       for (const event of events) {
         if (event.user_id != null) identities.set(String(event.user_id), event);

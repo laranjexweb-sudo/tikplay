@@ -11,8 +11,8 @@ const OVERLAY_IDS = Object.freeze({
   "presenter-level-v2": "/overlays/presenter-level/overlay-new.html",
   "diamond-tree": "/overlays/diamond-tree/overlay.html",
   "diamond-tree-progress": "/overlays/diamond-tree/progress.html",
-});
   "gift-gallery": "/overlays/gift-gallery/overlay.html",
+});
 
 function encryptionKey() {
   return crypto.createHash("sha256").update(String(process.env.OVERLAY_LINK_ENCRYPTION_SECRET || process.env.JWT_SECRET || "tikplay-local-overlay-key-change-me")).digest();
@@ -49,7 +49,6 @@ function publicViewer(item = {}) {
   };
 }
 
-function publicOverlayPayload(overlayId, message = {}) {
 function publicGiftGallerySettings(raw = {}) {
   const item = raw && typeof raw === "object" ? raw : {};
   return {
@@ -76,8 +75,8 @@ function publicGiftGallerySettings(raw = {}) {
   };
 }
 
+function publicOverlayPayload(overlayId, message = {}) {
   const type = String(message.type || "");
-  if (overlayId === "likes-christmas") {
   if (overlayId === "gift-gallery") {
     if (type === "gift_gallery_state") {
       const state = message.state && typeof message.state === "object" ? message.state : message;
@@ -110,6 +109,7 @@ function publicGiftGallerySettings(raw = {}) {
     }
     if (type === "gift_gallery_settings") return { type, settings: publicGiftGallerySettings(message.settings) };
   }
+  if (overlayId === "likes-christmas") {
     if (type === "likes_ranking") {
       const clean = list => (Array.isArray(list) ? list : []).slice(0, 10).map(item => ({
         user_id: String(item.user_id || "").slice(0, 100),

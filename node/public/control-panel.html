@@ -244,7 +244,6 @@
 <link rel="stylesheet" href="/ui/tikplay-theme.css">
 <link rel="stylesheet" href="/ui/tikplay-panels.css">
 <link rel="stylesheet" href="/ui/tikplay-streamer-reference.css">
-<link rel="stylesheet" href="/ui/tikplay-gift-gallery.css?v=20261228-v6">
 <link rel="stylesheet" href="/ui/tikplay-streamer-model.css?v=20261211-overlay-preview-width">
 <link rel="stylesheet" href="/ui/tikplay-diamond-tree.css?v=20261215-v1">
 <link rel="stylesheet" href="/ui/tikplay-christmas-likes.css?v=20261215-v6">
@@ -257,6 +256,7 @@
 <link rel="stylesheet" href="/ui/tikplay-reports.css?v=20261017-analytics-v7">
 <link rel="stylesheet" href="/ui/tikplay-quiz-live.css?v=20261017-v3">
 
+<link rel="stylesheet" href="/ui/tikplay-gift-gallery.css?v=20261228-v6">
 </head>
 <body class="tp-panel-streamer">
 <aside class="sidebar tp-streamer-sidebar" id="streamerSidebar" aria-label="Navegação do painel">
@@ -586,6 +586,8 @@
               <section class="nb-card tp-overlay-controls-card tp-diamond-tree-settings" aria-labelledby="diamondTreeProgressInfoTitle">
                 <div class="tp-overlay-controls-toolbar"><h3 id="diamondTreeProgressInfoTitle">Meta compartilhada</h3></div>
                 <p class="text-secondary mb-0">Esta barra acompanha a mesma meta individual e o mesmo total de diamantes da Árvore dos Presentes. Configure a quantidade de diamantes por luz no cartão principal da árvore.</p>
+              </section>
+            </div>
             <div class="tp-overlay-row tp-gift-gallery-row" data-gift-gallery>
               <section class="nb-card tp-overlay-card tp-gift-gallery-preview-card">
                 <h3 data-gallery-preview-title>Galeria de Presentes · Órbita</h3>
@@ -627,8 +629,6 @@
                 <button class="btn btn-nb btn-primary mt-3" type="button" data-gallery-save>Salvar ajustes agora</button>
                 <p class="text-secondary mb-0 mt-2">As alterações também são salvas automaticamente após uma breve pausa.</p>
                 <p class="text-secondary mb-0 mt-2" data-gallery-settings-status role="status" aria-live="polite">Carregando ajustes…</p>
-              </section>
-            </div>
               </section>
             </div>
             <div class="tp-overlay-row">
@@ -4973,7 +4973,6 @@ function setupThemedSelects() {
         state.typeahead = query;
         clearTimeout(state.typeaheadTimer);
         state.typeaheadTimer = setTimeout(() => { state.typeahead = ""; }, 700);
-<script src="/ui/panel-gift-gallery.js?v=20261228-v6"></script>
         const start = Math.max(0, select.selectedIndex + 1);
         const ordered = [...options.slice(start), ...options.slice(0, start)];
         const match = ordered.find(option => !optionIsDisabled(option) && (option.label || option.textContent.trim()).toLocaleLowerCase().startsWith(query));
@@ -5030,5 +5029,6 @@ setupThemedSelects();
 <script src="/ui/panel-voice-credits.js?v=20261122-v1"></script>
 <script src="/ui/panel-action-alerts.js?v=20261125-v1"></script>
 <script src="/ui/panel-sound-library.js?v=20261126-v3"></script>
+<script src="/ui/panel-gift-gallery.js?v=20261228-v6"></script>
 </body>
 </html>
