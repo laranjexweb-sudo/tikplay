@@ -11,6 +11,17 @@ from tiktoklive_handler import TikTokLiveHandler
 
 
 class TikTokLiveConnectionDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
+    def test_offline_poll_stays_short_and_resets_failure_backoff(self):
+        self.assertEqual(TikTokLiveHandler._retry_schedule("live_offline", 60, False), (10, 5))
+
+    def test_connection_failures_keep_bounded_exponential_backoff(self):
+        self.assertEqual(TikTokLiveHandler._retry_schedule("connection_failed", 5, False), (5, 10))
+        self.assertEqual(TikTokLiveHandler._retry_schedule("connection_failed", 40, False), (40, 60))
+        self.assertEqual(TikTokLiveHandler._retry_schedule("connection_failed", 60, False), (60, 60))
+
+    def test_successful_live_connection_resets_backoff(self):
+        self.assertEqual(TikTokLiveHandler._retry_schedule("live_stream_ended", 60, True), (5, 5))
+
     def test_error_details_classify_timeout_without_serializing_message(self):
         error = TimeoutError("private URL and token must never be logged")
         details = TikTokLiveHandler._connection_error_details(error)

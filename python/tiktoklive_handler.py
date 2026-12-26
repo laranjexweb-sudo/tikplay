@@ -72,6 +72,16 @@ class TikTokLiveHandler:
             print(text, flush=True)
 
     @staticmethod
+    def _retry_schedule(outcome: str, backoff: int, connected: bool):
+        """Use a short poll while offline and reset failure backoff after a live connection."""
+        if connected:
+            return 5, 5
+        if outcome == "live_offline":
+            return 10, 5
+        delay = max(5, min(int(backoff or 5), 60))
+        return delay, min(delay * 2, 60)
+
+    @staticmethod
     def _connection_error_details(error):
         """Retorna somente metadados seguros; nunca inclui str(error) ou payloads."""
         details = {"error_type": type(error).__name__}
@@ -785,7 +795,7 @@ class TikTokLiveHandler:
                 self._room_id = None
                 self._connected = False
                 self._emit_status("waiting")
-                self.log(f"[TikTokLive] @{self.username} nao esta ao vivo. Verificando novamente em {backoff}s...")
+                self.log(f"[TikTokLive] @{self.username} nao esta ao vivo. Verificando novamente em 10s...")
             except Exception as e:
                 outcome = "connection_failed"
                 failure_details = self._connection_error_details(e)
@@ -813,8 +823,11 @@ class TikTokLiveHandler:
                 except Exception:
                     pass
                 self.client = None
+            retry_seconds, next_backoff = self._retry_schedule(
+                outcome, backoff, connected=self._attempt_connected
+            )
             self.log({
-                "text": f"[TikTokLive] Nova tentativa de conexão em {backoff}s.",
+                "text": f"[TikTokLive] Nova tentativa de conexão em {retry_seconds}s.",
                 "category": "connection",
                 "level": "warning" if outcome == "connection_failed" else "info",
                 "event": "tiktoklive.connection.retry_scheduled",
@@ -823,11 +836,11 @@ class TikTokLiveHandler:
                 "details": {
                     "attempt": attempt,
                     "reason": outcome,
-                    "retry_seconds": backoff,
+                    "retry_seconds": retry_seconds,
                     "connected_this_attempt": self._attempt_connected,
                     "duration_ms": max(0, round((time.monotonic() - attempt_started) * 1000)),
                     "error_type": failure_details.get("error_type") if failure_details else None,
                 },
             })
-            await asyncio.sleep(backoff)
-            backoff = min(backoff * 2, 60)
+            await asyncio.sleep(retry_seconds)
+            backoff = next_backoff

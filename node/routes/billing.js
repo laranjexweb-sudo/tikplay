@@ -1,4 +1,4 @@
-const crypto = require("crypto");
+const { verifyMercadoPagoWebhookSignature, parseSignatureHeader } = require("../lib/mercadopago-webhook-signature");
 
 module.exports = function registerBillingRoutes(app, {
   db,
@@ -65,7 +65,8 @@ module.exports = function registerBillingRoutes(app, {
 
   app.post("/api/webhooks/mercadopago", async (req, res) => {
     const body = req.body || {};
-    const dataId = (body.data && body.data.id) || req.query["data.id"] || req.query.id;
+    const queryDataId = req.query["data.id"] || req.query.id || "";
+    const dataId = queryDataId || (body.data && body.data.id);
 
     // Validação opcional de assinatura (se MP_WEBHOOK_SECRET estiver configurado)
     const webhookSecret = mpWebhookSecret();
@@ -73,16 +74,14 @@ module.exports = function registerBillingRoutes(app, {
       try {
         const sigHeader = req.headers["x-signature"] || "";
         const reqId = req.headers["x-request-id"] || "";
-        const ts = (sigHeader.match(/ts=(\d+)/) || [])[1] || "";
-        const v1 = (sigHeader.match(/v1=([a-f0-9]+)/) || [])[1] || "";
-        const manifest = `id:${dataId};request-id:${reqId};ts:${ts};`;
-        const expected = crypto.createHmac("sha256", webhookSecret).update(manifest).digest("hex");
-        const ok = v1 && expected && v1.length === expected.length &&
-          crypto.timingSafeEqual(Buffer.from(v1, "utf8"), Buffer.from(expected, "utf8"));
+        const ok = Boolean(queryDataId) && verifyMercadoPagoWebhookSignature({ signature: sigHeader, requestId: reqId,
+          dataId: queryDataId, secret: webhookSecret });
         if (!ok) {
+          const signatureParts = parseSignatureHeader(sigHeader);
           processLog({ category: "error", level: "warning", event: "billing.webhook.signature_invalid",
             message: "Webhook de pagamento rejeitado por assinatura inválida.", code: "BILLING_SIGNATURE_INVALID",
-            details: { provider_event_id: dataId } });
+            details: { has_data_id: Boolean(queryDataId), has_request_id: Boolean(reqId),
+              has_timestamp: Boolean(signatureParts.ts), has_signature_hash: Boolean(signatureParts.v1) } });
           return res.status(401).json({ success: false, error: "Assinatura invalida" });
         }
       } catch (e) {
