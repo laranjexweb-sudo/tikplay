@@ -1,6 +1,6 @@
 const { sanitizeText, sanitizeDetails } = require("./log-sanitize");
 
-function processLog({ category = "system", level = "info", event, message, source = "node", code, trace_id, details } = {}) {
+function processLog({ category = "system", level = "info", event, message, source = "node", code, trace_id, details } = {}, onWritten) {
   const entry = {
     timestamp: new Date().toISOString(),
     category,
@@ -15,8 +15,9 @@ function processLog({ category = "system", level = "info", event, message, sourc
     try { entry.details = JSON.parse(sanitizeDetails(details)); } catch { entry.details = { detail: "[oculto]" }; }
   }
   const line = JSON.stringify(entry);
-  if (level === "error" || level === "critical") process.stderr.write(line + "\n");
-  else process.stdout.write(line + "\n");
+  const stream = level === "error" || level === "critical" ? process.stderr : process.stdout;
+  if (typeof onWritten === "function") stream.write(line + "\n", onWritten);
+  else stream.write(line + "\n");
 }
 
 module.exports = { processLog };

@@ -56,6 +56,7 @@ const metrics = require("./lib/metrics");
 const monitor = require("./lib/monitor");
 const monitorSse = require("./lib/monitor-sse");
 const { processLog } = require("./lib/process-log");
+const { installShutdownSignalLogging } = require("./lib/process-shutdown");
 const integrationSecrets = require("./lib/integration-secrets");
 const checkoutConfig = require("./lib/checkout-config");
 const apiCosts = require("./lib/api-costs");
@@ -1116,8 +1117,14 @@ function killDaemon() {
   daemon = null;
 }
 process.on("exit", killDaemon);
-process.on("SIGINT", () => { killDaemon(); process.exit(); });
-process.on("SIGTERM", () => { killDaemon(); process.exit(); });
+installShutdownSignalLogging({
+  processLog,
+  shutdown: killDaemon,
+  getRuntimeDetails: () => ({
+    daemon_pid: daemon && daemon.pid,
+    active_live_sessions: [...tenants.values()].filter(tenant => tenant.sessionStarted).length,
+  }),
+});
 startDaemon();
 
 // ---------------- Monitor de Servidor: amostragem + motor de incidentes ----------------

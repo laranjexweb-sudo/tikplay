@@ -27,6 +27,8 @@ Na primeira publicação desta mudança, uma sessão iniciada pela versão anter
 | `connection.auto_resume.failed` / `.rejected` | connection / warning | Live indisponível ou conta inelegível; código estável, sem credenciais. |
 | `connection.auto_resume.cancelled` | connection / info | Streamer cancelou enquanto o daemon estava fora do ar. |
 
+Quando o processo Node recebe `SIGINT` ou `SIGTERM`, emite `node.process.shutdown.signal_received` (`connection` / `warning`, com código `NODE_SIGINT_RECEIVED` ou `NODE_SIGTERM_RECEIVED`). Os detalhes permitidos são sinal, PID/PPID do Node, tempo de atividade, PID do daemon e quantidade agregada de sessões ativas. O evento é escrito no log operacional do Node antes do encerramento e não identifica o processo emissor do sinal. Para atribuir o emissor é necessária observabilidade do sistema operacional.
+
 Não registrar username, API key, token, payload TikTok nem conteúdo do jogo nos detalhes de recuperação. Falhas repetidas de espera são limitadas por tenant; eventos de cada tentativa são limitados pela política geral de retenção.
 
 ## Validação operacional pendente
