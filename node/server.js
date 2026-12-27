@@ -730,6 +730,8 @@ function getDaemonStatus() {
 // Servico externo de TTS (Kokoro) e opcional; sem URL => "nao configurado".
 const TTS_CONFIGURED = !!process.env.KOKORO_URL;
 const staleSessionWarnAt = new Map();
+const giftGallerySummaryAt = new Map();
+const giftGalleryRejectAt = new Map();
 const levelDiagnosticWindows = new Map();
 const autoResumeLogWindows = new Map();
 
@@ -750,8 +752,6 @@ function logAutoResumeWaiting(tenant, user) {
 function logLevelObservationSummary(tenant, observation, levelUpCount) {
   if (!/^(1|true|yes)$/i.test(String(process.env.TIKTOK_LEVEL_DIAGNOSTICS || ""))) return;
   const now = Date.now();
-const giftGallerySummaryAt = new Map();
-const giftGalleryRejectAt = new Map();
   const current = levelDiagnosticWindows.get(tenant.id) || { started_at: now, observations: 0, level_up_count: 0, room_id: "" };
   current.observations++;
   current.level_up_count += Number(levelUpCount) || 0;

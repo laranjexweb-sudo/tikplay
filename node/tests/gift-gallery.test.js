@@ -149,6 +149,7 @@ const html = fs.readFileSync(path.join(__dirname, "../public/overlays/gift-galle
 const overlayJs = fs.readFileSync(path.join(__dirname, "../public/overlays/gift-gallery/overlay.js"), "utf8");
 const panelHtml = fs.readFileSync(path.join(__dirname, "../public/control-panel.html"), "utf8");
 const panelJs = fs.readFileSync(path.join(__dirname, "../public/ui/panel-gift-gallery.js"), "utf8");
+const serverSource = fs.readFileSync(path.join(__dirname, "../server.js"), "utf8");
 const compactCss = fs.readFileSync(path.join(__dirname, "../public/overlays/gift-gallery/compact.css"), "utf8");
 const giftNamesJs = fs.readFileSync(path.join(__dirname, "../public/ui/gift-name-pt.js"), "utf8");
 const giftNamesContext = { window: {} };
@@ -211,6 +212,13 @@ assert.match(panelJs, /data-gallery-mode-choice/);
 assert.match(panelJs, /tpGiftGalleryScheduleSave\(delay = 750\)/, "gallery edits are autosaved after a short debounce");
 assert.match(panelJs, /!tpGiftGalleryDirty && !tpGiftGallerySaving/, "background polling preserves unsaved gallery edits");
 assert.match(panelJs, /tpGiftGalleryRevision/, "save responses cannot overwrite newer edits");
+const levelDiagnosticsStart = serverSource.indexOf("function logLevelObservationSummary");
+assert.ok(levelDiagnosticsStart > 0, "server contains the optional level diagnostic helper");
+for (const mapName of ["giftGallerySummaryAt", "giftGalleryRejectAt"]) {
+  const mapDeclaration = serverSource.indexOf(`const ${mapName} = new Map();`);
+  assert.ok(mapDeclaration >= 0 && mapDeclaration < levelDiagnosticsStart,
+    `${mapName} is in server scope, not inside the optional level diagnostic helper`);
+}
 const panelGalleryCss = fs.readFileSync(path.join(__dirname, "../public/ui/tikplay-gift-gallery.css"), "utf8");
 assert.match(panelGalleryCss, /is-compact[^\n]*width:min\(100%,16rem\)/, "compact panel preview stays small and square");
 assert.match(panelGalleryCss, /tp-gift-gallery-preview\{[^\n]*background:transparent\}/, "preview frame has no opaque backdrop");
