@@ -4,7 +4,8 @@ const maskSecret = require("../lib/mask-secret");
 const PROVIDERS = new Set(["elevenlabs", "openrouter", "starsg", "cartesia", "mercadopago"]);
 
 module.exports = function registerAdminIntegrationRoutes(app, {
-  auth, integrationSecrets, providerConfig, checkoutConfig, getDaemonOpenRouterKey, getDaemonStarsgKey = () => "", log,
+  auth, integrationSecrets, providerConfig, checkoutConfig, getDaemonOpenRouterKey, getDaemonStarsgKey = () => "",
+  setDaemonSigningKey = () => false, getDaemonSigningKey = () => "", log,
 }) {
   const testState = new Map();
   const trace = () => crypto.randomUUID();
@@ -20,6 +21,7 @@ module.exports = function registerAdminIntegrationRoutes(app, {
     const mercadopago = integrationSecrets.read("mercadopago");
     const publicKey = integrationSecrets.read("mercadopago_public_key");
     const webhook = integrationSecrets.read("mercadopago_webhook");
+    const eulerstream = integrationSecrets.read("eulerstream_signing");
     const checkout = checkoutConfig.read();
     const elevenlabs = providerConfig.read();
     return {
@@ -40,6 +42,9 @@ module.exports = function registerAdminIntegrationRoutes(app, {
           public_key_configured: Boolean(publicKey.secret), public_key_masked: maskSecret(publicKey.secret), public_key_source: publicKey.source,
           webhook_secret_configured: Boolean(webhook.secret), webhook_secret_masked: maskSecret(webhook.secret), webhook_source: webhook.source,
           public_base_url: checkout.publicBaseUrl, public_base_url_source: checkout.source },
+        eulerstream: { configured: Boolean(eulerstream.secret), source: eulerstream.source,
+          api_key_masked: maskSecret(eulerstream.secret),
+          daemon_restart_required: eulerstream.secret !== getDaemonSigningKey() },
       },
     };
   };
@@ -100,6 +105,32 @@ module.exports = function registerAdminIntegrationRoutes(app, {
       report(req.user.id, "integrations.cartesia.save_failed", "error", "Falha ao salvar o Cartesia.",
         { code: "CONFIG_SAVE_FAILED" }, "CONFIG_SAVE_FAILED", "error");
       res.status(500).json({ success: false, error: "Não foi possível salvar a configuração do Cartesia." });
+    }
+  });
+
+  app.put("/api/admin/integrations/eulerstream", auth.requireAdmin, (req, res) => {
+    const body = req.body || {};
+    const apiKey = typeof body.api_key === "string" ? body.api_key.trim() : "";
+    const clear = body.clear === true;
+    if ((body.clear !== undefined && typeof body.clear !== "boolean") || (clear && apiKey)
+        || (!clear && !/^[\x21-\x7e]{10,4096}$/.test(apiKey)))
+      return res.status(400).json({ success: false, error: "Informe uma chave válida ou escolha remover a chave." });
+    const traceId = trace();
+    const key = clear ? "" : apiKey;
+    try {
+      integrationSecrets.save("eulerstream_signing", key);
+      const daemonCommandSent = setDaemonSigningKey(key, { trace_id: traceId, actor_id: req.user.id }) === true;
+      log({ category: "connection", level: "info", event: "integrations.eulerstream.signing_key.saved",
+        message: "Configuração de assinatura do TikTokLive atualizada.", code: clear ? "SIGNING_KEY_CLEARED" : "SIGNING_KEY_SAVED",
+        source: "node", trace_id: traceId,
+        details: { actor_id: req.user.id, operation: clear ? "clear" : "replace",
+          key_configured: Boolean(key), daemon_command_sent: daemonCommandSent } });
+      res.set("Cache-Control", "no-store").json({ ...status(), daemon_command_sent: daemonCommandSent });
+    } catch {
+      log({ category: "error", level: "error", event: "integrations.eulerstream.signing_key.save_failed",
+        message: "Falha ao salvar a configuração de assinatura do TikTokLive.", code: "CONFIG_SAVE_FAILED",
+        source: "node", trace_id: traceId, details: { actor_id: req.user.id } });
+      res.status(500).json({ success: false, error: "Não foi possível salvar a chave de assinatura." });
     }
   });
 

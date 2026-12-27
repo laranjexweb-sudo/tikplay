@@ -6,6 +6,7 @@ import time
 import uuid
 
 from TikTokLive import TikTokLiveClient
+from TikTokLive.client.web.web_settings import WebDefaults
 from TikTokLive.client.errors import UserOfflineError
 from TikTokLive.events import (
     ConnectEvent,
@@ -27,12 +28,23 @@ from TikTokLiveProto.v3.webcast.im import BarrageMessageBarrageType
 from live_gift_images import cache_live_gift_image
 
 
+def configure_signing_api_key(api_key: str) -> None:
+    """Configure the provider key for TikTokLive clients constructed from now on."""
+    value = str(api_key or "")
+    if value:
+        os.environ["SIGN_API_KEY"] = value
+    else:
+        os.environ.pop("SIGN_API_KEY", None)
+    WebDefaults.tiktok_sign_api_key = value or None
+
+
 class TikTokLiveHandler:
     """Motor de conexao TikTok usando a biblioteca TikTokLive (conexao direta).
 
     Interface compativel com o TikToolsHandler (mesmos callbacks, status, room_id).
-    A `api_key` e aceitada na assinatura apenas para manter compatibilidade,
-    pois o TikTokLive nao exige chave.
+    The `api_key` parameter is retained for handler compatibility and is not
+    used here. TikTokLive can use the global Euler Stream signer key configured
+    through `SIGN_API_KEY`.
     """
 
     def __init__(self, username: str, api_key: str = "", on_comment=None, on_gift=None, on_like=None, on_join=None, on_share=None, on_follow=None, on_level_up=None):

@@ -1,3 +1,5 @@
+> 2026-12-26: Super Admin → Integrações adiciona configuração compacta da API key Euler Stream usada por TikTokLive, com estado mascarado, salvamento seguro e aplicação às próximas tentativas sem interromper lives ativas. Mantém o padrão de cartão e editor recolhível das integrações. Fluxo e mapa de eventos em `docs/integracoes-super-admin.md`.
+
 > 2026-12-15: Árvore dos Presentes adiciona o trenó natalino como camada pública transparente e temporária. O painel configura o mínimo de diamantes por evento; nas fontes, total, luzes, contador do enfeite e barra de progresso só avançam quando a entrega do trenó chega. A animação usa imagens do catálogo, fila serial e neve apenas durante o voo. Ver `docs/arvore-dos-presentes.md`.
 
 > 2026-11-22: Narração TTS do chat grava em cache separado por tenant, renova a expiração no cache hit e remove MP3/WAV após 1 hora de inatividade, com varredura a cada 10 minutos. Testes, charadas e Quiz continuam na pasta existente. Ver `docs/tts-chat-cache-expiration.md`.

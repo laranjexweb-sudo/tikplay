@@ -163,6 +163,16 @@
           <div class="tp-admin-feedback" id="mercadoPagoGlobalStatus" role="status" aria-live="polite">Carregando configuração…</div><div class="tp-admin-feedback" id="mercadoPagoTestStatus" role="status" aria-live="polite"></div>
         </div></details>
       </article>
+      <article class="tp-admin-operation-block tp-integration-card" id="eulerstreamIntegrationCard" aria-labelledby="eulerstreamGlobalTitle">
+        <div class="tp-integration-card-head"><div><h4 id="eulerstreamGlobalTitle">Euler Stream · assinatura TikTokLive</h4><p>Chave global do provedor de assinatura usado pelo motor TikTokLive.</p></div><span class="tp-integration-state" id="eulerstreamConnectionState" data-state="loading">Verificando…</span></div>
+        <div class="tp-integration-meta"><span id="eulerstreamSourceSummary">Origem: verificando…</span></div>
+        <details class="tp-integration-editor"><summary>Editar chave de assinatura</summary><div class="tp-integration-editor-body">
+          <p class="tp-integration-technical-note">A chave fica salva no servidor e é aplicada às próximas tentativas de conexão. Lives já conectadas continuam sem interrupção. A chave não é uma credencial oficial do TikTok.</p>
+          <label class="tp-admin-field" for="eulerstreamGlobalKey">API key<input class="form-control" id="eulerstreamGlobalKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="4096" placeholder="Cole a API key do Euler Stream"></label>
+          <div class="tp-admin-operation-actions"><button class="btn btn-nb btn-success" id="eulerstreamGlobalSave" type="button" onclick="saveTikTokSigningKey()">Salvar chave</button><button class="btn btn-nb btn-danger" id="eulerstreamGlobalClear" type="button" onclick="saveTikTokSigningKey(true)" disabled>Remover chave</button></div>
+          <div class="tp-admin-feedback" id="eulerstreamGlobalStatus" role="status" aria-live="polite">Carregando configuração…</div>
+        </div></details>
+      </article>
       <article class="tp-admin-operation-block tp-integration-card" aria-labelledby="tiktoolsIntegrationTitle">
         <div class="tp-integration-card-head"><div><h4 id="tiktoolsIntegrationTitle">TikTools</h4><p>Credencial individual por streamer; não há chave compartilhada.</p></div><span class="tp-integration-state" data-state="account">Por conta</span></div>
         <div class="tp-integration-meta"><span>Origem: configuração de cada usuário</span><span>Teste ao validar a conta correspondente</span></div>
@@ -997,9 +1007,11 @@ function renderDashboardHealth() {
   const serviceNames = { api: 'API Node', ws: 'Tempo real', db: 'Banco de dados', daemon: 'Daemon Python', storage: 'Armazenamento', tts: 'TTS do servidor', tiktok: 'TikTok Live' };
   const services = (snap?.services || []).map(item => ({ name: serviceNames[item.id] || item.name, state: item.status, note: item.note || '', metrics: item.metrics || '', href: item.id === 'api' || item.id === 'db' || item.id === 'daemon' ? '#adminMonitor' : null }));
   const configured = dashboardData.integrations || {};
-  for (const [key, name] of [['openrouter','OpenRouter'],['starsg','StarsG'],['elevenlabs','ElevenLabs'],['mercadopago','Mercado Pago']]) {
+  for (const [key, name] of [['openrouter','OpenRouter'],['starsg','StarsG'],['elevenlabs','ElevenLabs'],['mercadopago','Mercado Pago'],['eulerstream','Euler Stream · assinatura TikTokLive']]) {
+    const isConfigured = configured[key]?.configured === true;
     services.push({ name, state: configured[key]?.configured ? 'configured' : 'unconfigured',
-      note: configured[key]?.configured ? 'Credencial configurada · teste manual' : 'Credencial ausente', href: '#adminRules' });
+      note: key === 'eulerstream' ? (isConfigured ? 'Usada nas próximas tentativas TikTokLive' : 'Sem chave · limite padrão do provedor')
+        : isConfigured ? 'Credencial configurada · teste manual' : 'Credencial ausente', href: '#adminRules' });
   }
   services.push({ name: 'TikTools', state: 'unknown', note: 'Estado de conexão não monitorado pelo painel', href: '#adminRules' });
   const mainServices = services.filter(item => item.href !== '#adminRules');
@@ -1329,7 +1341,7 @@ function integrationSourceLabel(source) {
     : source === "default" ? "padrão da plataforma" : "não configurada";
 }
 
-const integrationUiState = { openrouter: null, starsg: null, cartesia: null, elevenlabs: null, mercadopago: null };
+const integrationUiState = { openrouter: null, starsg: null, cartesia: null, elevenlabs: null, mercadopago: null, eulerstream: null };
 const integrationChecksInMemory = {};
 function updateIntegrationSummary() {
   const connected = Object.values(integrationUiState).filter(Boolean).length;
@@ -1339,11 +1351,12 @@ function updateIntegrationSummary() {
 function setIntegrationCardState(provider, connected, source, detail = "") {
   integrationUiState[provider] = connected === true;
   updateIntegrationSummary();
-  const ids = { openrouter: ["openRouterConnectionState", "openRouterSourceSummary"], starsg: ["starsgConnectionState", "starsgSourceSummary"], cartesia: ["cartesiaConnectionState", "cartesiaSourceSummary"], elevenlabs: ["elevenConnectionState", "elevenSourceSummary"], mercadopago: ["mercadoPagoConnectionState", "mercadoPagoSourceSummary"] }[provider];
+  const ids = { openrouter: ["openRouterConnectionState", "openRouterSourceSummary"], starsg: ["starsgConnectionState", "starsgSourceSummary"], cartesia: ["cartesiaConnectionState", "cartesiaSourceSummary"], elevenlabs: ["elevenConnectionState", "elevenSourceSummary"], mercadopago: ["mercadoPagoConnectionState", "mercadoPagoSourceSummary"], eulerstream: ["eulerstreamConnectionState", "eulerstreamSourceSummary"] }[provider];
   if (!ids) return;
   const state = document.getElementById(ids[0]);
   state.dataset.state = connected ? "connected" : "missing";
-  state.textContent = connected ? "Conectado" : "Não configurado";
+  state.textContent = provider === "eulerstream" ? (connected ? "Configurada" : "Não configurada")
+    : connected ? "Conectado" : "Não configurado";
   const sourceSummary = document.getElementById(ids[1]);
   sourceSummary.textContent = detail || `Origem: ${source || "não configurada"}`;
   sourceSummary.title = detail || `Origem: ${source || "não configurada"}`;
@@ -1376,6 +1389,13 @@ function initializeIntegrationChecks() {
 
 function showAdminIntegrationState(data) {
   const integrations = data.integrations || {};
+  const eulerstream = integrations.eulerstream || {};
+  document.getElementById("eulerstreamGlobalStatus").textContent = eulerstream.configured
+    ? `Chave ${eulerstream.api_key_masked || "mascarada"} · ${integrationSourceLabel(eulerstream.source)}${eulerstream.daemon_restart_required ? " · atualização pendente no daemon" : " · aplicada às próximas tentativas"}`
+    : "Nenhuma chave configurada. O TikTokLive continuará usando o limite padrão do provedor.";
+  document.getElementById("eulerstreamGlobalClear").disabled = !eulerstream.configured;
+  setIntegrationCardState("eulerstream", eulerstream.configured, eulerstream.source,
+    `Origem: ${integrationSourceLabel(eulerstream.source)}${eulerstream.api_key_masked ? ` · chave ${eulerstream.api_key_masked}` : ""}`);
   const openrouter = integrations.openrouter || {};
   document.getElementById("openRouterGlobalStatus").textContent = openrouter.configured
     ? `Conectada · ${openrouter.api_key_masked || "chave mascarada"} · ${integrationSourceLabel(openrouter.source)}${openrouter.daemon_restart_required ? " · reinicie o daemon em uma janela segura para aplicar às lives" : " · daemon atualizado"}`
@@ -3031,5 +3051,6 @@ loadWordUsage();
 </script>
 <script src="/ui/admin-quiz-bank.js?v=20261017-v2"></script>
 <script src="/ui/admin-sound-library.js?v=20261126-v1"></script>
+<script src="/ui/admin-eulerstream-signing.js?v=20261226-v1"></script>
 </body>
 </html>

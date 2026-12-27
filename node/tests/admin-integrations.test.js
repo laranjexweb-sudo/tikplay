@@ -6,7 +6,7 @@ const path = require("node:path");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tikplay-admin-integrations-"));
 process.env.INTEGRATIONS_CONFIG_DIR = dir;
 process.env.CHECKOUT_CONFIG_PATH = path.join(dir, "checkout.json");
-for (const name of ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "MP_ACCESS_TOKEN", "MP_WEBHOOK_SECRET"]) delete process.env[name];
+for (const name of ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "MP_ACCESS_TOKEN", "MP_WEBHOOK_SECRET", "SIGN_API_KEY"]) delete process.env[name];
 const secrets = require("../lib/integration-secrets");
 const checkoutConfig = require("../lib/checkout-config");
 const routes = new Map();
@@ -17,8 +17,11 @@ const app = { get: (route, ...handlers) => routes.set(`GET ${route}`, handlers.a
 const auth = { requireAdmin: (_req, _res, next) => next() };
 const providerConfig = { read: () => ({ apiKey: "", source: "none" }) };
 let daemonKey = "";
+let daemonSigningKey = "";
 require("../routes/admin-integrations")(app, { auth, integrationSecrets: secrets, providerConfig, checkoutConfig,
   mpFetch: async () => ({ status: 200, data: {} }), getDaemonOpenRouterKey: () => daemonKey,
+  getDaemonSigningKey: () => daemonSigningKey,
+  setDaemonSigningKey: key => { daemonSigningKey = key; return true; },
   log: entry => logs.push(entry) });
 
 function response() {
@@ -76,7 +79,23 @@ async function call(method, route, body = {}, params = {}) {
     assert.equal(result.statusCode, 400);
     result = await call("POST", "/api/admin/integrations/:provider/test", {}, { provider: "unknown" });
     assert.equal(result.statusCode, 404);
-    console.log("admin-integrations.test.js passou (4 cenários).");
+
+    const signingKey = "euler-stream-signing-test-secret";
+    result = await call("PUT", "/api/admin/integrations/eulerstream", { api_key: signingKey });
+    assert.equal(result.body.integrations.eulerstream.configured, true);
+    assert.equal(result.body.integrations.eulerstream.daemon_restart_required, false);
+    assert.equal(result.body.daemon_command_sent, true);
+    assert.equal(daemonSigningKey, signingKey);
+    assert.equal(JSON.stringify(result.body).includes(signingKey), false);
+    result = await call("GET", "/api/admin/integrations");
+    assert.equal(JSON.stringify(result.body).includes(signingKey), false);
+    assert.equal(logs.some(entry => JSON.stringify(entry).includes(signingKey)), false);
+    result = await call("PUT", "/api/admin/integrations/eulerstream", { api_key: "x" });
+    assert.equal(result.statusCode, 400);
+    result = await call("PUT", "/api/admin/integrations/eulerstream", { clear: true });
+    assert.equal(result.body.integrations.eulerstream.configured, false);
+    assert.equal(daemonSigningKey, "");
+    console.log("admin-integrations.test.js passou (5 cenários, incluindo chave TikTokLive mascarada e aplicada).");
   } finally {
     global.fetch = originalFetch;
     fs.rmSync(dir, { recursive: true, force: true });

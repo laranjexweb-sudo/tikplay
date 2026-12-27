@@ -7,6 +7,7 @@ const DEFINITIONS = Object.freeze({
   starsg: { env: "STARSG_API_KEY", file: "starsg.json" },
   cartesia: { env: "CARTESIA_API_KEY", file: "cartesia.json" },
   mercadopago: { env: "MP_ACCESS_TOKEN", file: "mercadopago.json" },
+  eulerstream_signing: { env: "SIGN_API_KEY", file: "eulerstream-signing.json" },
   mercadopago_public_key: { env: "MP_PUBLIC_KEY", file: "mercadopago-public-key.json" },
   mercadopago_webhook: { env: "MP_WEBHOOK_SECRET", file: "mercadopago-webhook.json" },
 });

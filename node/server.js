@@ -631,6 +631,7 @@ const DAEMON_ENV = {
   PYTHONUNBUFFERED: "1",
   OPENROUTER_API_KEY: integrationSecrets.read("openrouter").secret,
   STARSG_API_KEY: integrationSecrets.read("starsg").secret,
+  SIGN_API_KEY: integrationSecrets.read("eulerstream_signing").secret,
 };
 
 let daemon = null;
@@ -1251,7 +1252,13 @@ require("./routes/admin-finance")(app, { db, auth, mpFetch, mpConfigured: () => 
 
 require("./routes/admin-integrations")(app, { auth, integrationSecrets, providerConfig: require("./lib/elevenlabs-config"), checkoutConfig,
   getDaemonOpenRouterKey: () => DAEMON_ENV.OPENROUTER_API_KEY,
-  getDaemonStarsgKey: () => DAEMON_ENV.STARSG_API_KEY, log: processLog });
+  getDaemonStarsgKey: () => DAEMON_ENV.STARSG_API_KEY,
+  getDaemonSigningKey: () => DAEMON_ENV.SIGN_API_KEY,
+  setDaemonSigningKey: (apiKey, metadata = {}) => {
+    DAEMON_ENV.SIGN_API_KEY = apiKey;
+    return daemonSend({ cmd: "tiktok_signing_config", tenant_id: metadata.actor_id,
+      trace_id: metadata.trace_id, api_key: apiKey });
+  }, log: processLog });
 
 require("./routes/billing")(app, { db, auth, mpFetch, mpAccessToken, mpWebhookSecret, checkoutConfig, ttsCreditRoutes, processLog });
 

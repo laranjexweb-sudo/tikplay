@@ -21,7 +21,7 @@ from duelo import DueloEngine
 from corda import CordaEngine
 from batalha import BatalhaEngine
 from tiktools_handler import TikToolsHandler
-from tiktoklive_handler import TikTokLiveHandler
+from tiktoklive_handler import TikTokLiveHandler, configure_signing_api_key
 from contexto_public import handle_public_command
 import db
 import tts
@@ -1301,6 +1301,18 @@ async def process_commands(queue):
         # Comandos do jogo publico (site) nao tem tenant_id e nao usam sessao de live.
         if c and c.startswith("public_"):
             await handle_public_command(cmd)
+            continue
+        if c == "tiktok_signing_config":
+            raw_key = cmd.get("api_key")
+            if not isinstance(raw_key, str) or (raw_key and not (10 <= len(raw_key) <= 4096 and raw_key.isascii() and all(33 <= ord(char) <= 126 for char in raw_key))):
+                emit_service_log(cmd.get("tenant_id"), "notice", "warning", "connection.tiktok_signing_config.rejected",
+                                 "Configuração de assinatura do TikTokLive rejeitada.",
+                                 trace_id=cmd.get("trace_id"), code="SIGNING_KEY_INVALID")
+                continue
+            configure_signing_api_key(raw_key)
+            emit_service_log(cmd.get("tenant_id"), "connection", "info", "connection.tiktok_signing_config.applied",
+                             "Chave de assinatura aplicada às próximas tentativas TikTokLive.",
+                             trace_id=cmd.get("trace_id"), details={"key_configured": bool(raw_key)})
             continue
         tid = cmd.get("tenant_id")
         if not tid:
