@@ -89,6 +89,8 @@ body.mode-compact .compact-gift .art {
   animation: none;
 }
 body.mode-compact .compact-gift .art img { object-fit: contain; }
+body.mode-compact .compact-view.compact-pending .compact-gift { opacity: .58; filter: saturate(.58) drop-shadow(0 1.2cqw 1.8cqw #02051aa8); }
+body.mode-compact .compact-view.compact-illuminated .compact-gift { opacity: 1; }
 body.mode-compact .compact-enter { animation: compact-arrive .46s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes compact-arrive { from { opacity: 0; transform: translateY(4%) scale(.78); } to { opacity: 1; transform: translateY(0) scale(1); } }
 body.mode-compact .compact-beam {
@@ -216,6 +218,7 @@ body.mode-compact .compact-name {
 body.mode-compact .compact-caption {
   position: absolute;
   left: 8%; right: 8%; bottom: 12%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 body.mode-compact .compact-progress {
   position: absolute;

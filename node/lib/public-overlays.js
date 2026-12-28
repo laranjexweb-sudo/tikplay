@@ -88,6 +88,11 @@ function publicOverlayPayload(overlayId, message = {}) {
           image: /^\/gift-images\/[a-zA-Z0-9_.-]{1,120}$/.test(image) ? image : "",
           diamonds: Math.max(0, Math.floor(Number(item.diamonds) || 0)),
           lit: item.lit === true,
+            illuminated_by: item.lit === true && item.illuminated_by && typeof item.illuminated_by === "object"
+              ? { nickname: String(item.illuminated_by.nickname || "Participante").slice(0, 100),
+                avatar: /^https?:\/\//i.test(String(item.illuminated_by.avatar || ""))
+                  ? String(item.illuminated_by.avatar).slice(0, 500) : "" }
+              : null,
         };
       }).filter(item => item.gift_id);
       const illuminated = gifts.filter(item => item.lit).length;
@@ -103,7 +108,7 @@ function publicOverlayPayload(overlayId, message = {}) {
         room_id: String(message.room_id || "").slice(0, 128), cycle_id: String(message.cycle_id || "").slice(0, 100),
         gift_id: String(message.gift_id || "").slice(0, 80), gift_name: String(message.gift_name || "Presente").slice(0, 100),
         nickname: String(message.nickname || "Participante").slice(0, 100),
-        avatar: String(message.avatar || "").slice(0, 500),
+        avatar: /^https?:\/\//i.test(String(message.avatar || "")) ? String(message.avatar).slice(0, 500) : "",
         illuminated: Math.max(0, Number(message.illuminated) || 0), total: Math.max(0, Number(message.total) || 0),
         completed: message.completed === true };
     }

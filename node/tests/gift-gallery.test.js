@@ -40,6 +40,8 @@ assert.equal(initial.state.illuminated, 1);
 assert.equal(initial.state.remaining, 1);
 assert.equal(initial.state.gifts[0].name, "Rosa");
 assert.equal(initial.state.gifts[0].image, "/gift-images/10.webp");
+assert.equal(initial.state.gifts[1].sponsor_id, "77", "sponsor ID is persisted internally for later attribution matching");
+assert.equal(initial.state.gifts[1].illuminated_by, null, "unknown gallery history does not invent a participant identity");
 assert.equal(initial.transitions.length, 0, "initial partial or complete state must not celebrate");
 
 const transition = update(first, [
@@ -49,13 +51,19 @@ const transition = update(first, [
 assert.equal(transition.transitions.length, 1);
 assert.equal(transition.transitions[0].nickname, "Ana");
 assert.equal(transition.transitions[0].completed, true);
+assert.equal(transition.state.gifts[0].illuminated_by.nickname, "Ana", "participant identity stays in persistent gallery state");
+assert.equal(transition.state.gifts[0].illuminated_by.avatar, "https://cdn.test/a.webp");
 const duplicate = update(first, [
-  { gift_id: "10", goal_count: 4, sponsor_id: "88", author: { user_id: "88", nickname: "Ana" } },
+  { gift_id: "10", goal_count: 4, sponsor_id: "88" },
   { gift_id: "20", goal_count: 3, sponsor_id: "77" },
 ]);
 assert.equal(duplicate.changed, false);
 assert.equal(duplicate.transitions.length, 0, "duplicate snapshots must not replay celebrations");
+assert.equal(duplicate.state.gifts[0].illuminated_by.nickname, "Ana", "repeated panel updates keep the matched sponsor identity");
 assert.equal(service.snapshot(first).state.progress, 100);
+const restoredTenant = { id: 1, currentRoomId: "room-a", sessionStarted: true };
+assert.equal(createGiftGalleryService(db).snapshot(restoredTenant).state.gifts[0].illuminated_by.nickname, "Ana",
+  "participant identity survives loading the persisted gallery in a new service instance");
 
 const switchedTenant = { id: 4, currentRoomId: "room-a", sessionStarted: true, giftGalleryState: initial.state };
 const roomReset = service.onLiveSessionStart(switchedTenant, "room-b", false);
@@ -72,7 +80,15 @@ assert.equal(service.snapshot(otherTenant).state, null, "tenant state is isolate
 const noAuthorTenant = { id: 3, currentRoomId: "room-a", sessionStarted: true };
 update(noAuthorTenant, [{ gift_id: "10", sponsor_id: "0" }]);
 const noAttribution = update(noAuthorTenant, [{ gift_id: "10", sponsor_id: "77" }]);
-assert.equal(noAttribution.transitions.length, 0, "an unmatched sponsor cannot be attributed");
+assert.equal(noAttribution.transitions.length, 1, "an illuminated gift still updates the overlay when the optional profile match is unavailable");
+assert.equal(noAttribution.transitions[0].nickname, "Participante", "an unavailable identity uses a generic label without guessing");
+assert.equal(noAuthorTenant.giftGalleryState.gifts[0].illuminated_by, null);
+const sponsorChanged = update(first, [{ gift_id: "10", sponsor_id: "99" }]);
+assert.equal(sponsorChanged.state.gifts[0].illuminated_by, null, "a different sponsor never inherits the previous participant");
+const cycleAttribution = { id: 5, currentRoomId: "room-a", sessionStarted: true };
+update(cycleAttribution, [{ gift_id: "10", sponsor_id: "55", author: { user_id: "55", nickname: "Carla" } }]);
+const nextCycleAttribution = update(cycleAttribution, [{ gift_id: "10", sponsor_id: "55" }], { period: 13, end_time_in_ms: 10000 });
+assert.equal(nextCycleAttribution.state.gifts[0].illuminated_by, null, "a new gallery cycle does not inherit the prior cycle's participant");
 assert.equal(update(first, [{ gift_id: "10", sponsor_id: "1" }], { room_id: "wrong-room" }).accepted, false);
 const cycle = update(first, [
   { gift_id: "10", sponsor_id: "1" }, { gift_id: "20", sponsor_id: "0" },
@@ -82,12 +98,14 @@ assert.equal(cycle.transitions.length, 0, "new gallery cycle starts without repl
 
 const clean = publicOverlayPayload("gift-gallery", { type: "gift_gallery_state", state: {
   room_id: "room-a", cycle_id: "13:10000", gifts: [
-    { gift_id: "10", name: "Rosa", image: "/gift-images/10.webp", diamonds: 1, lit: false, sponsor_id: "private" },
+    { gift_id: "10", name: "Rosa", image: "/gift-images/10.webp", diamonds: 1, lit: true, sponsor_id: "private",
+      illuminated_by: { nickname: "Ana", avatar: "https://cdn.test/a.webp" } },
     { gift_id: "20", name: "Coroa", image: "https://outside.test/gift.webp", lit: true },
   ],
 } });
 assert.equal(clean.state.gifts.length, 2);
 assert.equal(clean.state.gifts[0].sponsor_id, undefined);
+assert.deepEqual(clean.state.gifts[0].illuminated_by, { nickname: "Ana", avatar: "https://cdn.test/a.webp" });
 assert.equal(clean.state.gifts[1].image, "", "only local gift images are exposed");
 const publicSettings = publicOverlayPayload("gift-gallery", { type: "gift_gallery_settings", settings: {
   display_mode: "compact", compact_rotation_seconds: 1, compact_scale: 120, compact_show_remaining: false,
@@ -117,6 +135,7 @@ publicTenant.overlayClients.set("gift-gallery", [{ send(data) { sent.push(JSON.p
 broadcastOverlayEvent(publicTenant, { type: "gift_gallery_state", state: transition.state });
 assert.equal(sent[0].type, "gift_gallery_state");
 assert.equal(sent[0].state.gifts[0].sponsor_id, undefined);
+assert.equal(sent[0].state.gifts[0].illuminated_by.nickname, "Ana");
 
 const dbPath = path.join(os.tmpdir(), `tikplay-gift-gallery-${process.pid}.db`);
 const sqlite = new Database(dbPath);
@@ -162,6 +181,12 @@ assert.match(html, /id="compactView"/);
 assert.match(html, /id="compactProgressFill"/);
 assert.match(overlayJs, /overlay=gift-gallery/);
 assert.match(overlayJs, /gift_gallery_illuminated/);
+assert.match(overlayJs, /function updateSponsorBadge\(button, gift\)/, "normal gallery cards identify their persistent sponsor");
+assert.match(overlayJs, /classList\.toggle\("pending", gift\.lit !== true\)/, "pending gifts receive a dimmed visual state");
+assert.match(overlayJs, /tile-sponsor-name/, "the gallery label contains the participant who illuminated the gift");
+assert.match(overlayJs, /const visible = gifts\.slice\(page \* count, page \* count \+ count\)/, "illuminated gifts remain in the normal gallery pages");
+assert.match(overlayJs, /function renderCompact\(gifts, total\)/, "compact gallery rotates through illuminated and pending gifts");
+assert.match(overlayJs, /Iluminado por \$\{gift\.illuminated_by\.nickname\}/, "compact gallery shows the stored participant");
 assert.match(overlayJs, /TikPlayGiftNames\?\.toPortuguese/);
 assert.match(overlayJs, /syncGiftTicker\(button\)/, "long gift names are measured and animated only when they overflow");
 assert.match(overlayJs, /Math\.max\(4, Math\.min\(10, Math\.round\(name\.scrollWidth \/ 42\)\)\)/, "long gift names scroll faster and stay duration-bounded");
@@ -176,7 +201,9 @@ assert.match(galleryCss, /\.tile-name-viewport\{display:block;flex:1 1 0;width:0
 assert.match(galleryCss, /\.row\{gap:1\.2cqw\}[\s\S]*?\.row>\.tile\{flex:0 1 11cqw;width:11cqw;max-width:11cqw\}/, "gift names have a visible gap between normal-mode columns");
 assert.match(galleryCss, /\.tile\.marquee \.tile-name-track\{margin:0;animation:gift-name-marquee[^}]+\.35s infinite\}/, "long-name scrolling begins promptly while remaining inside the tile");
 assert.match(overlayJs, /icon_local:\s*gift\?\.icon_local\s*\|\|\s*gift\?\.image/, "live snapshot image paths reach the shared gift image resolver");
-assert.match(html, /orbita\.css\?v=20261228-v9/);
+assert.match(html, /orbita\.css\?v=20261229-v11/);
+assert.match(compactCss, /compact-pending \.compact-gift \{ opacity: \.58/);
+assert.match(compactCss, /compact-illuminated \.compact-gift \{ opacity: 1/);
 assert.match(html, /geek\.css\?v=20261229-v7/);
 assert.match(geekCss, /\.theme-geek-hud \.art,[\s\S]*?width:\s*min\(100%,\s*14\.5cqw\);[\s\S]*?height:\s*14\.5cqw;/, "normal Geek gift artwork expands to use more of its card area");
 assert.match(geekCss, /\.theme-geek-arcade \.row\s*\{[\s\S]*?height:\s*22cqw;/, "Geek Arcade reserves enough row height for the larger gift artwork");

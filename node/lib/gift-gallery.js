@@ -30,6 +30,12 @@ function createGiftGalleryService(db) {
         diamonds: Math.max(0, Math.floor(Number(item?.diamonds ?? catalog.diamond_count) || 0)),
         goal_count: Math.max(0, Math.floor(Number(item?.goal_count) || 0)),
         lit: item?.lit === true,
+        sponsor_id: String(item?.sponsor_id || "0").slice(0, 80),
+        illuminated_by: item?.lit === true && item?.illuminated_by && typeof item.illuminated_by === "object"
+          ? { nickname: String(item.illuminated_by.nickname || "Participante").slice(0, 100),
+            avatar: /^https?:\/\//i.test(String(item.illuminated_by.avatar || ""))
+              ? String(item.illuminated_by.avatar).slice(0, 500) : "" }
+          : null,
       };
     }).filter(item => item.gift_id) : [];
     const illuminated = gifts.filter(item => item.lit).length;
@@ -81,9 +87,11 @@ function createGiftGalleryService(db) {
     const period = Math.max(0, Math.floor(Number(message.period) || 0));
     const endTime = Math.max(0, Math.floor(Number(message.end_time_in_ms) || 0));
     const cycleId = period || endTime ? `${period}:${endTime}` : "unknown";
+    const previous = normalizeState(tenant.giftGalleryState || db.getGiftGalleryState(tenant.id));
+    const sameSession = !!previous && cycleId !== "unknown" && previous.room_id === roomId && previous.cycle_id === cycleId;
+    const previousById = new Map((previous?.gifts || []).map(gift => [gift.gift_id, gift]));
     const normalizedItems = [];
     const seen = new Set();
-    const authors = new Map();
     for (const item of items) {
       const giftId = String(item?.gift_id || "").slice(0, 80);
       if (!giftId || seen.has(giftId)) continue;
@@ -91,18 +99,19 @@ function createGiftGalleryService(db) {
       const sponsorId = String(item.sponsor_id || "").slice(0, 80);
       const author = item.author && typeof item.author === "object" && sponsorId &&
         String(item.author.user_id || "") === sponsorId && String(sponsorId) !== "0"
-        ? { user_id: sponsorId, nickname: String(item.author.nickname || "").slice(0, 100),
-          avatar: String(item.author.avatar || "").slice(0, 500) } : null;
+        ? { user_id: sponsorId, nickname: String(item.author.nickname || "Participante").slice(0, 100),
+          avatar: /^https?:\/\//i.test(String(item.author.avatar || "")) ? String(item.author.avatar).slice(0, 500) : "" } : null;
       const catalog = catalogGift(giftId);
       const image = localGiftImage(catalog.icon_local);
+      const prior = previousById.get(giftId);
+      const lit = !!sponsorId && sponsorId !== "0";
+      const illuminatedBy = author || (sameSession && lit && prior?.lit && prior.sponsor_id === sponsorId ? prior.illuminated_by : null);
       normalizedItems.push({ gift_id: giftId, name: String(catalog.name_pt || catalog.name || `Presente ${giftId}`).slice(0, 100),
         image, diamonds: Math.max(0, Number(catalog.diamond_count) || 0),
-        goal_count: Math.max(0, Math.floor(Number(item.goal_count) || 0)), lit: !!sponsorId && sponsorId !== "0" });
-      if (author) authors.set(giftId, author);
+        goal_count: Math.max(0, Math.floor(Number(item.goal_count) || 0)), lit, sponsor_id: sponsorId,
+        illuminated_by: illuminatedBy ? { nickname: illuminatedBy.nickname, avatar: illuminatedBy.avatar } : null });
     }
     if (!normalizedItems.length) return { accepted: false, reason: "empty_gallery" };
-    const previous = normalizeState(tenant.giftGalleryState || db.getGiftGalleryState(tenant.id));
-    const sameSession = !!previous && cycleId !== "unknown" && previous.room_id === roomId && previous.cycle_id === cycleId;
     const next = normalizeState({ room_id: roomId, cycle_id: cycleId, period, end_time_in_ms: endTime,
       gifts: normalizedItems, updated_at: Date.now() });
     const oldById = new Map((previous?.gifts || []).map(gift => [gift.gift_id, gift]));
@@ -110,11 +119,11 @@ function createGiftGalleryService(db) {
     if (sameSession) {
       for (const gift of next.gifts) {
         const old = oldById.get(gift.gift_id);
-        const author = authors.get(gift.gift_id);
-        if (old && !old.lit && gift.lit && author) transitions.push({
+        const author = gift.illuminated_by;
+        if (old && !old.lit && gift.lit) transitions.push({
           type: "gift_gallery_illuminated", event_id: crypto.randomUUID(), trace_id: String(message.trace_id || "").slice(0, 100),
           room_id: roomId, cycle_id: cycleId, gift_id: gift.gift_id, gift_name: gift.name,
-          nickname: author.nickname || "Participante", avatar: author.avatar,
+          nickname: author?.nickname || "Participante", avatar: author?.avatar || "",
           illuminated: next.illuminated, total: next.total, completed: false,
         });
       }

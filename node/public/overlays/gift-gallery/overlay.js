@@ -57,6 +57,11 @@
       image: String(gift.image || gift.icon_local || "").slice(0, 300),
       diamonds: Math.max(0, Number(gift.diamonds) || 0),
       lit: gift.lit === true,
+      illuminated_by: gift.lit === true && gift.illuminated_by && typeof gift.illuminated_by === "object"
+        ? { nickname: String(gift.illuminated_by.nickname || "Participante").slice(0, 100),
+          avatar: /^https?:\/\//i.test(String(gift.illuminated_by.avatar || ""))
+            ? String(gift.illuminated_by.avatar).slice(0, 500) : "" }
+        : null,
     })).filter((gift) => gift.gift_id);
     const illuminated = gifts.filter((gift) => gift.lit).length;
     return {
@@ -116,6 +121,40 @@
     else button.append(label);
     button.classList.remove("marquee");
     track.style.removeProperty("--marquee-duration");
+  }
+
+  function updateSponsorBadge(button, gift) {
+    button.classList.toggle("illuminated", gift.lit === true);
+    button.classList.toggle("pending", gift.lit !== true);
+    let badge = button.querySelector(".tile-sponsor");
+    if (!gift.lit) { badge?.remove(); return; }
+    const sponsor = gift.illuminated_by;
+    const nickname = String(sponsor?.nickname || "").trim();
+    const avatarUrl = settings.show_participant_photo && /^https?:\/\//i.test(String(sponsor?.avatar || ""))
+      ? String(sponsor.avatar) : "";
+    const signature = `${nickname}\u0000${avatarUrl}`;
+    if (badge?.dataset.signature === signature) return;
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "tile-sponsor";
+      button.append(badge);
+    }
+    badge.dataset.signature = signature;
+    badge.title = nickname ? `Iluminado por ${nickname}` : "Presente iluminado";
+    const avatar = document.createElement("span");
+    avatar.className = "tile-sponsor-avatar";
+    if (avatarUrl) {
+      const image = new Image();
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      image.src = avatarUrl;
+      image.onerror = () => { avatar.replaceChildren(); avatar.textContent = Array.from(nickname)[0]?.toUpperCase() || "✦"; };
+      avatar.append(image);
+    } else avatar.textContent = nickname ? Array.from(nickname)[0]?.toUpperCase() : "✦";
+    const label = document.createElement("span");
+    label.className = "tile-sponsor-name";
+    label.textContent = nickname ? `Iluminado por ${nickname}` : "Iluminado";
+    badge.replaceChildren(avatar, label);
   }
 
   function syncGiftTicker(button) {
@@ -198,16 +237,16 @@
     const pending = gifts.filter((gift) => !gift.lit);
     clearTimeout(completeHideTimer);
     if (settings.display_mode === "compact") {
-      renderCompact(pending, gifts.length);
+      renderCompact(gifts, gifts.length);
       clearInterval(rotation); rotation = 0; rotationSignature = "compact";
       return;
     }
     $("#compactView").hidden = true;
     clearInterval(compactRotation); compactRotation = 0; compactRotationSignature = "";
     const total = gifts.length;
-    const illuminated = total - pending.length;
+    const illuminated = gifts.filter((gift) => gift.lit).length;
     const count = Math.min(5, Math.max(1, Number(settings.gifts_per_page) || 5));
-    const pages = Math.ceil(pending.length / count);
+    const pages = Math.ceil(total / count);
     if (page >= pages) page = 0;
     $("#meter").hidden = !settings.show_meter;
     $("#score").textContent = `${illuminated} / ${total}`;
@@ -225,7 +264,7 @@
     }
 
     const row = $("#giftRow");
-    const visible = pending.slice(page * count, page * count + count);
+    const visible = gifts.slice(page * count, page * count + count);
     const valid = new Set(visible.map((gift) => gift.gift_id));
     for (const [giftId, node] of pageGifts) {
       if (!valid.has(giftId)) { node.remove(); pageGifts.delete(giftId); }
@@ -249,15 +288,12 @@
         button.replaceChildren(art);
       }
       updateGiftLabel(button, gift, giftName);
+      updateSponsorBadge(button, gift);
       button.onclick = () => demoIlluminate(gift.gift_id);
       row.append(button);
       syncGiftTicker(button);
     }
-    if (!pending.length && total) {
-      const complete = document.createElement("h2");
-      complete.textContent = "✦ Galeria completa!";
-      row.replaceChildren(complete);
-    } else if (!total) row.replaceChildren();
+    if (!total) row.replaceChildren();
 
     const dots = $("#dots");
     dots.replaceChildren();
@@ -270,26 +306,26 @@
     syncRotation(pages);
   }
 
-  function compactSelectGift(pending) {
-    if (!pending.length) { compactCurrentId = ""; return null; }
-    const signature = pending.map((gift) => gift.gift_id).join("|");
-    const currentIndex = pending.findIndex((gift) => gift.gift_id === compactCurrentId);
+  function compactSelectGift(gifts) {
+    if (!gifts.length) { compactCurrentId = ""; return null; }
+    const signature = gifts.map((gift) => gift.gift_id).join("|");
+    const currentIndex = gifts.findIndex((gift) => gift.gift_id === compactCurrentId);
     if (currentIndex < 0) {
-      compactCurrentId = pending[(compactPendingSignature ? compactLastIndex : 0) % pending.length].gift_id;
+      compactCurrentId = gifts[(compactPendingSignature ? compactLastIndex : 0) % gifts.length].gift_id;
     }
     compactPendingSignature = signature;
-    compactLastIndex = pending.findIndex((gift) => gift.gift_id === compactCurrentId);
-    return pending[compactLastIndex] || pending[0];
+    compactLastIndex = gifts.findIndex((gift) => gift.gift_id === compactCurrentId);
+    return gifts[compactLastIndex] || gifts[0];
   }
 
-  function renderCompact(pending, total) {
+  function renderCompact(gifts, total) {
     const view = $("#compactView");
-    const complete = total > 0 && pending.length === 0;
+    const complete = total > 0 && gifts.every((item) => item.lit);
     const waiting = total === 0;
     const event = activeEvent;
     const gift = event
       ? (state?.gifts || []).find((item) => item.gift_id === String(event.gift_id)) || { gift_id: event.gift_id, name: event.gift_name, image: "" }
-      : complete ? null : compactSelectGift(pending);
+      : compactSelectGift(gifts);
     const title = $("#compactName");
     const caption = $("#compactCaption");
     const art = $("#compactGift");
@@ -304,42 +340,46 @@
       art.classList.add("compact-enter");
     }
     view.classList.toggle("compact-celebrating", Boolean(event));
+    view.classList.toggle("compact-illuminated", gift?.lit === true);
+    view.classList.toggle("compact-pending", Boolean(gift) && gift.lit !== true);
     if (event) {
       title.textContent = String(event.nickname || "Participante");
       title.title = title.textContent;
       caption.textContent = event.completed ? "Completou!" : "Iluminou!";
       view.classList.toggle("compact-final", event.completed === true);
     } else {
-      title.textContent = complete ? "✦" : gift ? (settings.show_names ? displayGiftName(gift) : "") : "GALERIA";
+      title.textContent = gift ? (settings.show_names ? displayGiftName(gift) : "") : complete ? "✦" : "GALERIA";
       title.title = gift ? displayGiftName(gift) : "";
-      caption.textContent = complete ? "Completa!" : waiting ? "Aguardando a galeria" : settings.compact_show_remaining
-        ? (pending.length === 1 ? "Falta 1" : `Faltam ${pending.length}`) : "";
+      caption.textContent = gift?.lit
+        ? (gift.illuminated_by?.nickname ? `Iluminado por ${gift.illuminated_by.nickname}` : "Presente iluminado")
+        : waiting ? "Aguardando a galeria" : settings.compact_show_remaining
+          ? (state?.remaining === 1 ? "Falta 1" : `Faltam ${state?.remaining ?? total}`) : "";
       view.classList.toggle("compact-final", complete);
     }
     $("#compactProgress").hidden = !settings.compact_show_progress;
-    $("#compactProgressFill").style.width = `${total ? (100 * (total - pending.length) / total) : 0}%`;
+    $("#compactProgressFill").style.width = `${total ? (100 * gifts.filter((item) => item.lit).length / total) : 0}%`;
     view.hidden = false;
     if (settings.hide_after_complete && complete && !event && !queue.length && !activeTimer) {
       clearTimeout(completeHideTimer);
       completeHideTimer = setTimeout(() => { if (state?.remaining === 0 && !queue.length && !activeTimer) $("#gallery").hidden = true; }, Math.max(2100, settings.finale_seconds * 1000 + 250));
     }
-    syncCompactRotation(pending);
+    syncCompactRotation(gifts);
   }
 
-  function syncCompactRotation(pending) {
-    const signature = pending.length > 1 && !activeTimer && !activeEvent
-      ? `${settings.compact_rotation_seconds}:${pending.map((gift) => gift.gift_id).join("|")}` : "off";
+  function syncCompactRotation(gifts) {
+    const signature = gifts.length > 1 && !activeTimer && !activeEvent
+      ? `${settings.compact_rotation_seconds}:${gifts.map((gift) => gift.gift_id).join("|")}` : "off";
     if (signature === compactRotationSignature) return;
     clearInterval(compactRotation); compactRotation = 0; compactRotationSignature = signature;
-    if (pending.length > 1 && !activeTimer && !activeEvent) compactRotation = setInterval(nextCompactGift, settings.compact_rotation_seconds * 1000);
+    if (gifts.length > 1 && !activeTimer && !activeEvent) compactRotation = setInterval(nextCompactGift, settings.compact_rotation_seconds * 1000);
   }
 
   function nextCompactGift() {
-    const pending = (state?.gifts || []).filter((gift) => !gift.lit);
-    if (settings.display_mode !== "compact" || activeTimer || pending.length < 2) return;
-    const index = pending.findIndex((gift) => gift.gift_id === compactCurrentId);
-    compactLastIndex = (index + 1 + pending.length) % pending.length;
-    compactCurrentId = pending[compactLastIndex].gift_id;
+    const gifts = state?.gifts || [];
+    if (settings.display_mode !== "compact" || activeTimer || gifts.length < 2) return;
+    const index = gifts.findIndex((gift) => gift.gift_id === compactCurrentId);
+    compactLastIndex = (index + 1 + gifts.length) % gifts.length;
+    compactCurrentId = gifts[compactLastIndex].gift_id;
     render();
   }
 
@@ -353,8 +393,8 @@
   }
 
   function nextPage() {
-    const pending = (state?.gifts || []).filter((gift) => !gift.lit);
-    const pages = Math.ceil(pending.length / Math.max(1, Number(settings.gifts_per_page) || 5));
+    const gifts = state?.gifts || [];
+    const pages = Math.ceil(gifts.length / Math.max(1, Number(settings.gifts_per_page) || 5));
     if (pages > 1) { page = (page + 1) % pages; render(); }
   }
 
@@ -431,7 +471,9 @@
     if (!gift) return;
     gift.lit = true;
     const names = ["Ana Clara", "Bruno", "Mariana", "Pedro Henrique"];
-    const event = { gift_id: gift.gift_id, gift_name: gift.name, nickname: names[demoPerson++ % names.length], completed: state.gifts.every((item) => item.lit) };
+    const nickname = names[demoPerson++ % names.length];
+    gift.illuminated_by = { nickname, avatar: "" };
+    const event = { gift_id: gift.gift_id, gift_name: gift.name, nickname, completed: state.gifts.every((item) => item.lit) };
     state = cleanState(state);
     render(); celebration(event);
   }
@@ -445,7 +487,10 @@
         if (demoMode && !state && data.gifts.length) {
           const gifts = data.gifts.slice(0, 20).map((gift, index) => ({
             gift_id: String(gift.id), name: gift.name_pt || gift.name || "Presente",
-            image: gift.icon_local || "", diamonds: Number(gift.diamond_count) || 0, lit: index < Math.min(5, data.gifts.length),
+            image: gift.icon_local || "", diamonds: Number(gift.diamond_count) || 0,
+            lit: index < Math.min(5, data.gifts.length),
+            illuminated_by: index < Math.min(5, data.gifts.length)
+              ? { nickname: ["Ana Clara", "Bruno", "Mariana", "Pedro Henrique", "Camila"][index], avatar: "" } : null,
           }));
           setState({ room_id: "preview", cycle_id: "preview", gifts });
         } else render();
