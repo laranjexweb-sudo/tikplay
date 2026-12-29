@@ -97,6 +97,10 @@ module.exports = function registerPublicOverlayRoutes(app, { db, auth, getTenant
       payload = { success: true, settings: snapshot.settings, state: snapshot.state };
     } else if (overlayId === "gift-gallery") {
       payload = { success: true, ...giftGallery.snapshot(tenant) };
+    } else if (overlayId === "live-league") {
+      const activeRoom = tenant.sessionStarted ? String(tenant.currentRoomId || "") : "";
+      payload = { success: true, settings: db.getLiveLeagueOverlaySettings(user.id),
+        live_state: db.getLiveLeagueOverlayState(user.id, activeRoom) };
     } else {
       const vertical = overlayId === "gifts-v4";
       const roomId = String(tenant.currentRoomId || "");

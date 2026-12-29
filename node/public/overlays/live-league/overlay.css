@@ -1,0 +1,66 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --tp-live-league-accent: #8ebcff;
+  --tp-live-league-light: #d7ebff;
+  --tp-live-league-dark: #375f98;
+  --tp-live-league-text: #f7f9ff;
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent !important; }
+body { color: var(--tp-live-league-text); }
+
+.tp-live-league-stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.tp-live-league {
+  position: absolute;
+  left: var(--tp-live-league-x, 50%);
+  top: var(--tp-live-league-y, 16%);
+  width: min(72vw, 390px);
+  font-size: clamp(12px, 1.05vw, 14px);
+  opacity: var(--tp-live-league-opacity, 1);
+  transform: translate(-50%, -50%) scale(var(--tp-live-league-scale, 1));
+  transform-origin: center;
+  filter: drop-shadow(0 1px 2px #000b);
+  contain: layout style;
+}
+.tp-live-league[hidden] { display: none; }
+.tp-live-league-layout { width: 100%; }
+.tp-live-league__badge { display: block; width: 2.45em; height: 2.45em; flex: 0 0 auto; overflow: visible; }
+.tp-live-league__badge text { font-family: inherit; font-weight: 900; }
+.tp-live-league__pieces { display: flex; align-items: center; gap: .26em; }
+.tp-live-league__piece {
+  display: block;
+  width: .72em;
+  height: .84em;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: #dbe7f580;
+  filter: drop-shadow(0 1px 1px #0009);
+}
+.tp-live-league__piece.is-on { background: var(--tp-live-league-accent); }
+.tp-live-league__rail { height: .35em; overflow: hidden; border-radius: 999px; background: #050b17b8; box-shadow: inset 0 0 0 1px #fff4; }
+.tp-live-league__meter { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--tp-live-league-dark), var(--tp-live-league-accent), var(--tp-live-league-light)); transition: width 320ms ease; }
+.tp-live-league__line { display: flex; align-items: center; justify-content: space-between; gap: .5em; min-width: 0; }
+.tp-live-league__state { color: var(--tp-live-league-light); font-size: .86em; font-weight: 800; letter-spacing: .045em; text-shadow: 0 1px 2px #000c; white-space: nowrap; }
+.tp-live-league__remain { color: #fff; font-size: .9em; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 3px #000, 0 0 8px #0007; }
+.tp-live-league__detail { color: #d9e7f5; font-size: .78em; font-weight: 650; line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.tp-live-league__layout[data-style="A"] { display: flex; align-items: center; gap: .58em; }
+.tp-live-league__layout[data-style="A"] .tp-live-league__data { display: grid; flex: 1; min-width: 0; gap: .33em; }
+.tp-live-league__layout[data-style="A"] .tp-live-league__line { justify-content: flex-start; }
+.tp-live-league__layout[data-style="A"] .tp-live-league__state { margin-left: auto; }
+.tp-live-league__layout[data-style="B"] { display: grid; gap: .36em; }
+.tp-live-league__ribbon { display: flex; align-items: center; gap: .48em; padding: .12em .65em .12em .15em; background: linear-gradient(90deg, #09121fe8, #182635c9); clip-path: polygon(0 0, 100% 0, calc(100% - .7em) 100%, 0 100%); border-left: .22em solid var(--tp-live-league-accent); }
+.tp-live-league__ribbon .tp-live-league__badge { width: 2em; height: 2em; }
+.tp-live-league__ribbon-info { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: .6em; min-width: 0; }
+.tp-live-league__layout[data-style="B"] .tp-live-league__rail { height: .27em; border-radius: 0; }
+.tp-live-league__layout[data-style="C"] { display: grid; gap: .35em; width: max-content; max-width: 100%; }
+.tp-live-league__layout[data-style="C"] .tp-live-league__line { justify-content: flex-start; gap: .52em; }
+.tp-live-league__layout[data-style="C"] .tp-live-league__stack { display: grid; gap: .22em; min-width: 0; }
+.tp-live-league__layout[data-style="C"] .tp-live-league__rail { width: 84%; justify-self: center; height: .18em; }
+.tp-live-league__layout[data-style="C"] .tp-live-league__remain { font-size: .88em; }
+.tp-live-league__layout[data-style="C"] .tp-live-league__state { margin-left: .3em; }
+
+@media (max-width: 720px) {
+  .tp-live-league { width: min(82vw, 390px); }
+}
+@media (prefers-reduced-motion: reduce) { .tp-live-league__meter { transition: none; } }

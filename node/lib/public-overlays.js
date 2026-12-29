@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { normalizeLiveLeagueSettings, publicLiveLeagueState } = require("./live-league-overlay-settings");
 
 const OVERLAY_IDS = Object.freeze({
   "likes-v2": "/overlays/likes/v2/overlay.html",
@@ -12,6 +13,7 @@ const OVERLAY_IDS = Object.freeze({
   "diamond-tree": "/overlays/diamond-tree/overlay.html",
   "diamond-tree-progress": "/overlays/diamond-tree/progress.html",
   "gift-gallery": "/overlays/gift-gallery/overlay.html",
+  "live-league": "/overlays/live-league/overlay.html",
 });
 
 function encryptionKey() {
@@ -77,6 +79,13 @@ function publicGiftGallerySettings(raw = {}) {
 
 function publicOverlayPayload(overlayId, message = {}) {
   const type = String(message.type || "");
+  if (overlayId === "live-league" && type === "live_league_settings") {
+    const settings = message.settings && typeof message.settings === "object" ? message.settings : {};
+    return { type, settings: normalizeLiveLeagueSettings(settings, settings.updated_at) };
+  }
+  if (overlayId === "live-league" && type === "live_league_state") {
+    return { type, state: publicLiveLeagueState(message.state) };
+  }
   if (overlayId === "gift-gallery") {
     if (type === "gift_gallery_state") {
       const state = message.state && typeof message.state === "object" ? message.state : message;

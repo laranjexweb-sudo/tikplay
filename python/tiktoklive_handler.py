@@ -24,6 +24,10 @@ try:
     from TikTokLive.events import GiftPanelUpdateEvent
 except ImportError:  # Keep compatibility with TikTokLive releases without this message.
     GiftPanelUpdateEvent = None
+try:
+    from TikTokLive.events import RankUpdateEvent
+except ImportError:
+    RankUpdateEvent = None
 from TikTokLiveProto.v3.webcast.im import BarrageMessageBarrageType
 from live_gift_images import cache_live_gift_image
 
@@ -71,11 +75,62 @@ class TikTokLiveHandler:
         self.on_live_start_cb = None
         self.on_live_end_cb = None
         self.on_gift_gallery_cb = None
+        self.on_live_league_cb = None
         self._gift_gallery_sponsors = {}
         self._gift_gallery_diag_counts = {}
         self._gift_gallery_diag_started_at = 0.0
         self._gift_gallery_diag_reported = False
         self._gift_gallery_listener_reported = False
+
+    @staticmethod
+    def _live_league_updates(event):
+        """Return only typed creator-league fields from WebcastRankUpdateMessage."""
+        class_names = {
+            100: "D5", 200: "D4", 300: "D3", 400: "D2", 500: "D1",
+            600: "C5", 700: "C4", 800: "C3", 900: "C2", 1000: "C1",
+            1100: "B5", 1200: "B4", 1300: "B3", 1400: "B2", 1500: "B1",
+            1600: "A5", 1700: "A4", 1800: "A3", 1900: "A2", 2000: "A1", 2100: "S",
+        }
+
+        def integer(value, minimum=0, maximum=2_000_000_000):
+            try:
+                value = int(value)
+            except (TypeError, ValueError, OverflowError):
+                return None
+            return value if minimum <= value <= maximum else None
+
+        updates = []
+        for item in getattr(event, "updates", None) or []:
+            rank_type = integer(getattr(item, "rank_type", None), 0, 1_000_000)
+            if rank_type != 13:  # ProfitRankType.TYPE_RANK_LEAGUE
+                continue
+            class_info = getattr(item, "class_info", None)
+            class_type = integer(getattr(class_info, "class_type", None), 0, 10_000)
+            league = class_names.get(class_type)
+            if not league:
+                continue
+            star_count = integer(getattr(class_info, "star_count", None), 0, 99)
+            own_rank = integer(getattr(item, "own_rank", None), 0, 2_000_000_000)
+            current_score = integer(getattr(item, "current_score", None), 0, 2_000_000_000)
+            updates.append({
+                "rank_type": rank_type,
+                "league": league,
+                "class_type": class_type,
+                "star_count": star_count,
+                "own_rank": own_rank,
+                "current_score": current_score,
+            })
+        return updates
+
+    async def _on_rank_update(self, event):
+        updates = self._live_league_updates(event)
+        if not updates or not self.on_live_league_cb:
+            return
+        await self.on_live_league_cb({
+            "type": "live_league_update",
+            "room_id": str(self._room_id or ""),
+            "updates": updates,
+        })
 
     def log(self, text: str):
         if self.log_cb:
@@ -775,6 +830,8 @@ class TikTokLiveHandler:
             client.add_listener(GiftEvent, self._on_gift)
             if GiftPanelUpdateEvent is not None:
                 client.add_listener(GiftPanelUpdateEvent, self._on_gift_panel_update)
+            if RankUpdateEvent is not None:
+                client.add_listener(RankUpdateEvent, self._on_rank_update)
             if not self._gift_gallery_listener_reported:
                 self.log({
                     "text": "Disponibilidade do listener da Galeria de Presentes verificada.",

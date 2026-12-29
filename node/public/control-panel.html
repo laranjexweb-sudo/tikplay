@@ -200,6 +200,7 @@
 <style>
 .tp-overlay-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--tp-space-4); }
 .tp-overlay-row { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr); gap:var(--tp-space-4); align-items:stretch; }
+.tp-overlay-row[data-temporarily-hidden][hidden] { display:none !important; }
 .tp-overlay-card { margin:0; min-width:0; display:flex; flex-direction:column; }
 .tp-overlay-card h3 { font-size:1.1rem; font-weight:900; }
 .tp-overlay-preview { width:100%; max-width:400px; height:280px; padding:var(--tp-space-3); background:var(--tp-surface-soft); border:var(--tp-line) solid var(--tp-border); border-radius:var(--tp-radius-sm); margin-bottom:var(--tp-space-3); overflow:hidden; }
@@ -246,6 +247,7 @@
 <link rel="stylesheet" href="/ui/tikplay-streamer-reference.css">
 <link rel="stylesheet" href="/ui/tikplay-streamer-model.css?v=20261211-overlay-preview-width">
 <link rel="stylesheet" href="/ui/tikplay-diamond-tree.css?v=20261215-v1">
+<link rel="stylesheet" href="/ui/tikplay-live-league.css?v=20261229-v1">
 <link rel="stylesheet" href="/ui/tikplay-christmas-likes.css?v=20261215-v6">
 <link rel="stylesheet" href="/ui/tikplay-sounds-model.css?v=20261106-credit-wallet-header">
 <link rel="stylesheet" href="/ui/tikplay-sound-library.css?v=20261126-v3">
@@ -586,6 +588,35 @@
               <section class="nb-card tp-overlay-controls-card tp-diamond-tree-settings" aria-labelledby="diamondTreeProgressInfoTitle">
                 <div class="tp-overlay-controls-toolbar"><h3 id="diamondTreeProgressInfoTitle">Meta compartilhada</h3></div>
                 <p class="text-secondary mb-0">Esta barra acompanha a mesma meta individual e o mesmo total de diamantes da Árvore dos Presentes. Configure a quantidade de diamantes por luz no cartão principal da árvore.</p>
+              </section>
+            </div>
+            <div class="tp-overlay-row tp-live-league-row" data-live-league-row data-temporarily-hidden hidden>
+              <section class="nb-card tp-overlay-card">
+                <h3>Liga LIVE · Sobreposição</h3>
+                <p class="text-secondary">Visual compacto com divisão, três fragmentos e progresso configurados por você.</p>
+                <div class="tp-overlay-preview tp-live-league-preview"><iframe data-live-league-preview title="Prévia da sobreposição Liga LIVE" src="/overlays/live-league/overlay.html?demo=1&amp;preview=1&amp;rev=20261229-v1" loading="lazy"></iframe></div>
+                <div class="tp-live-league-actions"><button class="btn btn-nb btn-dark" type="button" data-live-league-open>Abrir sobreposição</button><button class="btn btn-nb btn-primary" type="button" data-live-league-copy>Copiar link permanente / OBS</button></div>
+                <p class="text-secondary mb-0" data-live-league-status role="status" aria-live="polite">Carregando ajustes…</p>
+                <p class="text-secondary mb-0" data-live-league-live-status role="status" aria-live="polite">Aguardando dados automáticos da Liga LIVE…</p>
+              </section>
+              <section class="nb-card tp-overlay-controls-card" data-live-league-controls aria-labelledby="liveLeagueControlsTitle">
+                <div class="tp-overlay-controls-toolbar"><h3 id="liveLeagueControlsTitle">Ajustes · Liga LIVE</h3><button class="btn btn-nb btn-dark btn-sm" type="button" data-live-league-reset>Limpar configuração</button></div>
+                <div class="tp-live-league-fields">
+                  <label>Divisão<select class="form-select form-select-sm" data-live-league-field="league"><option value="">Selecione</option><optgroup label="Liga S"><option>S</option></optgroup><optgroup label="Liga A"><option>A1</option><option>A2</option><option>A3</option><option>A4</option><option>A5</option></optgroup><optgroup label="Liga B"><option>B1</option><option>B2</option><option>B3</option><option>B4</option><option>B5</option></optgroup><optgroup label="Liga C"><option>C1</option><option>C2</option><option>C3</option><option>C4</option><option>C5</option></optgroup><optgroup label="Liga D"><option>D1</option><option>D2</option><option>D3</option><option>D4</option><option>D5</option></optgroup></select></label>
+                  <label>Fragmentos atuais<select class="form-select form-select-sm" data-live-league-field="fragments"><option value="0">0 / 3</option><option value="1">1 / 3</option><option value="2">2 / 3</option><option value="3">3 / 3</option></select></label>
+                  <label>Diamantes atuais<input class="form-control form-control-sm" type="number" min="0" max="2000000000" step="1" data-live-league-field="diamonds" placeholder="0"></label>
+                  <label>Meta para manutenção<input class="form-control form-control-sm" type="number" min="0" max="2000000000" step="1" data-live-league-field="maintenance_threshold" placeholder="Informe a meta"></label>
+                  <label>Meta para próximo fragmento<input class="form-control form-control-sm" type="number" min="1" max="2000000000" step="1" data-live-league-field="fragment_threshold" placeholder="Informe a meta"></label>
+                  <label>Estilo<select class="form-select form-select-sm" data-live-league-field="style"><option value="A">A · Barra linear</option><option value="B">B · Faixa angular</option><option value="C">C · Minimalista</option></select></label>
+                  <label>Cor principal da divisão<input class="form-control form-control-color form-control-sm" type="color" data-live-league-field="accent_color" value="#f6c36d" title="Cor principal da divisão"></label>
+                  <label>Tamanho<div class="tp-live-league-range"><input class="form-range" type="range" min="50" max="200" step="5" data-live-league-field="scale"><output data-live-league-output="scale">100%</output></div></label>
+                  <label>Posição horizontal<div class="tp-live-league-range"><input class="form-range" type="range" min="0" max="100" step="1" data-live-league-field="x"><output data-live-league-output="x">50%</output></div></label>
+                  <label>Posição vertical<div class="tp-live-league-range"><input class="form-range" type="range" min="0" max="100" step="1" data-live-league-field="y"><output data-live-league-output="y">16%</output></div></label>
+                  <label>Opacidade<div class="tp-live-league-range"><input class="form-range" type="range" min="20" max="100" step="5" data-live-league-field="opacity"><output data-live-league-output="opacity">100%</output></div></label>
+                </div>
+                <div class="tp-live-league-toggles"><label><input class="form-check-input" type="checkbox" data-live-league-field="show_bar" checked><span>Mostrar barra</span></label><label><input class="form-check-input" type="checkbox" data-live-league-field="show_goal" checked><span>Mostrar texto de meta</span></label></div>
+                <p class="tp-live-league-help">A divisão, as estrelas, a posição e a pontuação são atualizadas quando o TikTokLive envia os dados da liga. As metas de diamantes para manutenção e próximo fragmento continuam manuais. A pontuação do TikTok não é convertida em diamantes.</p>
+                <p class="text-secondary mb-0" data-live-league-save-status role="status" aria-live="polite">Aguardando ajustes.</p>
               </section>
             </div>
             <div class="tp-overlay-row tp-gift-gallery-row" data-gift-gallery>
@@ -5022,6 +5053,7 @@ setupThemedSelects();
 </script>
 <script src="/ui/panel-duelo.js?v=20261210-v2"></script>
 <script src="/ui/panel-reports-overlays.js?v=20261211-v2"></script>
+<script src="/ui/panel-live-league.js?v=20261229-v1"></script>
 <script src="/ui/panel-christmas-likes.js?v=20261215-v4"></script>
 <script src="/ui/panel-diamond-tree.js?v=20261215-v3"></script>
 <script src="/ui/panel-games-batalha-caca-vpet-tres.js?v=20261122-v1"></script>

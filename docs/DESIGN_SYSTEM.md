@@ -1,3 +1,5 @@
+> 2026-12-29: Sobreposição Liga LIVE integrada ao evento de classificação do TikTokLive. Divisão, estrelas, posição e pontuação exibem campos recebidos; metas de diamantes permanecem configuráveis manualmente, sem conversão da pontuação TikTok. O cartão permanece temporariamente oculto no painel do streamer. Ver `docs/liga-live-overlay.md`.
+
 > 2026-12-26: Super Admin → Integrações adiciona configuração compacta da API key Euler Stream usada por TikTokLive, com estado mascarado, salvamento seguro e aplicação às próximas tentativas sem interromper lives ativas. Mantém o padrão de cartão e editor recolhível das integrações. Fluxo e mapa de eventos em `docs/integracoes-super-admin.md`.
 
 > 2026-12-15: Árvore dos Presentes adiciona o trenó natalino como camada pública transparente e temporária. O painel configura o mínimo de diamantes por evento; nas fontes, total, luzes, contador do enfeite e barra de progresso só avançam quando a entrega do trenó chega. A animação usa imagens do catálogo, fila serial e neve apenas durante o voo. Ver `docs/arvore-dos-presentes.md`.

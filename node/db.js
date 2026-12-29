@@ -17,6 +17,7 @@ const gamesStateDb = require("./db/games-state")(db);
 const soundLibraryDb = require("./db/sound-library")(db);
 const publicOverlaysDb = require("./db/public-overlays")(db);
 const diamondTreeDb = require("./db/diamond-tree")(db);
+const liveLeagueOverlayDb = require("./db/live-league-overlay")(db);
 const giftGalleryDb = require("./db/gift-gallery")(db);
 
 const DEFAULT_SETTINGS = {
@@ -728,6 +729,18 @@ CREATE TABLE IF NOT EXISTS gift_gallery_state (
   state_json TEXT NOT NULL DEFAULT '{}',
   updated_at INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS live_league_overlay_settings (
+  tenant_id INTEGER PRIMARY KEY,
+  settings_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS live_league_overlay_state (
+  tenant_id INTEGER NOT NULL,
+  room_id TEXT NOT NULL,
+  state_json TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (tenant_id, room_id)
+);
 `);
 
 try { db.exec("ALTER TABLE diamond_tree_state ADD COLUMN sleigh_min_diamonds INTEGER NOT NULL DEFAULT 500"); } catch {}
@@ -980,6 +993,7 @@ supportDb.seedSupportData();
 soundLibraryDb.seedSoundLibraryAssets(require("./lib/sound-library").SEED_ASSETS);
 
 module.exports = {
+  ...liveLeagueOverlayDb,
   ...diamondTreeDb,
   ...soundLibraryDb,
   ...publicOverlaysDb,

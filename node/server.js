@@ -28,6 +28,7 @@ const sessionGuard = require("./lib/session-guard");
 const liveLikesState = require("./lib/live-likes-state");
 const { broadcastOverlayEvent } = require("./lib/public-overlays");
 const liveLikesPersistTimers = new Map();
+const liveLeagueUpdateLogAt = new Map();
 function persistLiveLikesState(tenant) {
   if (!tenant) return;
   const timer = liveLikesPersistTimers.get(tenant.id);
@@ -900,6 +901,33 @@ function handleDaemonMessage(msg) {
       }
     } else if (msg.type === "game") {
       let gameMsg = msg.msg || {};
+      if (gameMsg.type === "live_league_update") {
+        const activeRoom = tenant.sessionStarted ? String(tenant.currentRoomId || "") : "";
+        const receivedRoom = String(gameMsg.room_id || "");
+        if (!activeRoom || receivedRoom !== activeRoom || !Array.isArray(gameMsg.updates)) return;
+        let state = null;
+        for (const update of gameMsg.updates.slice(0, 8)) {
+          state = db.saveLiveLeagueOverlayState(tenant.id, activeRoom, update);
+          if (state) break;
+        }
+        if (!state) return;
+        const stateMessage = { type: "live_league_state", state };
+        broadcastOverlayEvent(tenant, stateMessage);
+        broadcastToClients(tenant.browserClients, stateMessage);
+        const now = Date.now();
+        if (now - (liveLeagueUpdateLogAt.get(tenant.id) || 0) >= 30000) {
+          liveLeagueUpdateLogAt.set(tenant.id, now);
+          logStructuredEvent(tenant, {
+            category: "game", level: "info", event: "live_league.state.updated",
+            code: "LIVE_LEAGUE_STATE_UPDATED", trace_id: gameMsg.trace_id,
+            message: "Dados da Liga LIVE recebidos do TikTokLive.",
+            details: { source: state.source, league: state.league, class_type: state.class_type,
+              star_count: state.star_count, own_rank: state.own_rank,
+              current_score: state.current_score },
+          });
+        }
+        return;
+      }
       if (gameMsg.type === "game_recovery_checkpoint") {
         const checkpoint = gameMsg.checkpoint;
         if (checkpoint && checkpoint.version === 1 && checkpoint.game_id === tenant.gameState.game_id &&
@@ -1287,6 +1315,7 @@ setInterval(() => {
 require("./routes/overlays-layout")(app, { db, auth, getTenant, broadcastToClients, broadcastOverlayEvent, logStructuredEvent });
 require("./routes/diamond-tree")(app, { db, auth, getTenant, logStructuredEvent, broadcastOverlayEvent });
 require("./routes/gift-gallery")(app, { db, auth, getTenant, giftGallery, broadcastOverlayEvent, logStructuredEvent });
+require("./routes/live-league-overlay")(app, { db, auth, getTenant, broadcastOverlayEvent, logStructuredEvent });
 publicOverlayService = require("./routes/public-overlays")(app, { db, auth, getTenant, diamondTree, liveLikesState, giftGallery });
 
 // ---------------- TTS (voz do servidor) ----------------
