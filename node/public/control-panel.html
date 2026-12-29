@@ -558,7 +558,7 @@
           <div id="overlayLinkMigrationNotice" class="alert alert-warning" role="alert" hidden><strong>Atualize os links das sobreposições uma vez.</strong> Os links novos são permanentes e não mudam quando você troca de live ou salva ajustes. Em cada fonte do OBS/Live Studio, copie o link permanente no cartão correspondente e substitua o endereço atual. Os links antigos continuam funcionando durante a transição.<div class="d-flex gap-2 flex-wrap mt-2"><button id="overlayLinkMigrationAck" class="btn btn-nb btn-primary" type="button" onclick="acknowledgeOverlayLinkMigration()">Já atualizei minhas fontes</button><button id="overlayLinkMigrationRotate" class="btn btn-nb btn-dark" type="button" onclick="rotateOverlayPublicLinks()">Gerar novos links e revogar os atuais</button></div><small id="overlayLinkMigrationStatus" role="status" aria-live="polite"></small></div>
           <div class="alert alert-warning" role="note"><strong>Configuração no TikTok Live Studio:</strong> na fonte do navegador, escolha resolução personalizada e informe a mesma resolução de saída configurada para sua live. O posicionamento e a escala abaixo são ajustados nessa tela real.</div>
           <div class="tp-overlay-grid">
-            <div class="tp-overlay-row tp-diamond-tree-row">
+            <div class="tp-overlay-row tp-diamond-tree-row" data-temporarily-hidden hidden>
               <section class="nb-card tp-overlay-card tp-diamond-tree-card">
                 <h3>Árvore dos Presentes</h3>
                 <p class="text-secondary">Ilumine a árvore com os diamantes recebidos na live e acompanhe os presentes da comunidade.</p>
@@ -577,7 +577,7 @@
                 <p id="diamondTreeSettingsStatus" class="text-secondary mb-0" role="status" aria-live="polite">Carregando meta…</p>
               </section>
             </div>
-            <div class="tp-overlay-row tp-diamond-tree-row">
+            <div class="tp-overlay-row tp-diamond-tree-row" data-temporarily-hidden hidden>
               <section class="nb-card tp-overlay-card tp-diamond-tree-card">
                 <h3>Progresso · Árvore dos Presentes</h3>
                 <p class="text-secondary">Uma segunda sobreposição com o progresso da meta e a chamada para iluminar a árvore.</p>
@@ -682,7 +682,7 @@
               <section class="nb-card tp-overlay-card tp-floating-likes-card"><h3>Curtidas flutuantes</h3><div class="tp-overlay-preview"><iframe title="Prévia de corações e avatares flutuantes" src="/overlays/likes/fountain/overlay.html?demo=1" loading="lazy" style="width:100%;height:100%;border:0;pointer-events:none"></iframe></div><div class="d-flex gap-2 flex-wrap"><button class="btn btn-nb btn-dark" onclick="likesOverlayLink('fountain',false)">Abrir sobreposição</button><button class="btn btn-nb btn-primary" onclick="likesOverlayLink('fountain',true)">Copiar link permanente / OBS</button></div><p id="likesOverlayFountainStatus" class="text-secondary mt-2" role="status"></p></section>
               <section class="nb-card tp-overlay-controls-card tp-floating-controls-card" aria-labelledby="floatingLikesControlsTitle"><div class="tp-overlay-controls-toolbar"><h3 id="floatingLikesControlsTitle">Controles · Curtidas flutuantes</h3></div><div class="tp-floating-controls"><label>Animação<select class="form-select" data-floating-setting="animation"></select></label><fieldset><legend>Cores dos corações</legend><div class="tp-heart-colors" id="floatingHeartColors"></div><button class="btn btn-nb btn-dark btn-sm" type="button" id="addHeartColor">Adicionar cor</button></fieldset></div><p id="floatingConfigStatus" class="text-secondary mb-0" role="status" aria-live="polite">Carregando ajustes…</p></section>
             </div>
-            <div class="tp-overlay-row tp-likes-christmas-row">
+            <div class="tp-overlay-row tp-likes-christmas-row" data-temporarily-hidden hidden>
               <section class="nb-card tp-overlay-card tp-likes-christmas-card">
                 <h3>Ranking natalino de curtidas</h3>
                 <div class="tp-overlay-preview"><iframe data-likes-christmas-preview title="Prévia do ranking natalino de curtidas" src="/overlays/likes/christmas/overlay.html?demo=1&amp;preview=1&amp;rev=20261216-v6" loading="lazy" style="border:0;pointer-events:none"></iframe></div>
