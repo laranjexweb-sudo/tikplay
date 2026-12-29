@@ -222,6 +222,56 @@ body.preview-mode.theme-geek-arcade { background: transparent !important; }
 .theme-geek-arcade .tile::before,
 .theme-geek-arcade .tile::after { display: none; }
 .theme-geek-arcade #dots .on { background: var(--a); }
+.theme-geek-hud .row,
+.theme-geek-arcade .row { height: 24cqw; }
+.theme-geek-hud .tile,
+.theme-geek-arcade .tile { height: 23cqw; padding-bottom: .5cqw; }
+.theme-geek-hud .art,
+.theme-geek-arcade .art { width: min(100%, 13.2cqw); height: 13.2cqw; }
+.theme-geek-hud .tile-sponsor,
+.theme-geek-arcade .tile-sponsor {
+  position: absolute;
+  z-index: 3;
+  right: .45cqw;
+  bottom: .35cqw;
+  left: .45cqw;
+  display: block;
+  width: auto;
+  height: 4.4cqw;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4.4cqw 0 .25cqw;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f4f3ff;
+  font: 700 1.75cqw/1.15 system-ui, sans-serif;
+}
+.theme-geek-hud .tile-sponsor-name,
+.theme-geek-arcade .tile-sponsor-name {
+  display: none;
+}
+.theme-geek-hud .tile-sponsor-avatar,
+.theme-geek-arcade .tile-sponsor-avatar {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  min-width: 18px;
+  min-height: 18px;
+  transform: translateY(-50%);
+  border-width: .22cqw;
+  background: #18213b;
+  box-shadow: 0 0 1.4cqw color-mix(in srgb, var(--a) 60%, transparent);
+  font-size: 2.35cqw;
+}
+.theme-geek-hud .tile-sponsor-avatar img,
+.theme-geek-arcade .tile-sponsor-avatar img { border-radius: inherit; object-fit: cover; }
+.theme-geek-arcade .tile-sponsor-name { font-family: monospace; }
 .theme-geek-arcade #celebration em { border-radius: 0; }
 .theme-geek-hud #gallery[hidden],
 .theme-geek-arcade #gallery[hidden] { display: none; }

@@ -17,7 +17,7 @@ class GiftGalleryHandlerTests(unittest.IsolatedAsyncioTestCase):
         handler = TikTokLiveHandler("streamer")
         handler._room_id = "1"
         handler._gift_gallery_sponsors[("1", "5655", "42")] = {
-            "at": time.monotonic(), "nickname": "Ana", "avatar": "https://cdn.test/a.webp",
+            "at": time.monotonic() - 600, "nickname": "Ana", "avatar": "https://cdn.test/a.webp",
         }
         captured = []
         async def capture(snapshot): captured.append(snapshot)

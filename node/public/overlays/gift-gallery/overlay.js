@@ -87,25 +87,28 @@
 
   function updateGiftLabel(button, gift, giftName) {
     const diamonds = settings.show_diamonds ? Number(gift.diamonds || 0).toLocaleString("pt-BR") : "";
-    const signature = `${settings.show_names ? 1 : 0}\u0000${giftName}\u0000${diamonds}`;
+    const presenterName = String(gift.illuminated_by?.nickname || "").trim();
+    const displayedName = gift.lit ? (presenterName || "Iluminado") : giftName;
+    const showDisplayedName = gift.lit || settings.show_names;
+    const signature = `${gift.lit ? 1 : 0}\u0000${showDisplayedName ? 1 : 0}\u0000${displayedName}\u0000${diamonds}`;
     let label = button.querySelector(".tile-label");
     if (label?.dataset.signature === signature) return;
 
     label = document.createElement("span");
     label.className = "tile-label";
     label.dataset.signature = signature;
-    label.title = giftName;
+    label.title = gift.lit && presenterName ? `Iluminado por ${presenterName}` : displayedName;
     const viewport = document.createElement("span");
     viewport.className = "tile-name-viewport";
     const track = document.createElement("span");
     track.className = "tile-name-track";
     const name = document.createElement("span");
     name.className = "tile-name";
-    name.textContent = settings.show_names ? giftName : "";
+    name.textContent = showDisplayedName ? displayedName : "";
     const duplicate = document.createElement("span");
     duplicate.className = "tile-name-duplicate";
     duplicate.setAttribute("aria-hidden", "true");
-    duplicate.textContent = settings.show_names ? giftName : "";
+    duplicate.textContent = showDisplayedName ? displayedName : "";
     duplicate.hidden = true;
     track.append(name, duplicate);
     viewport.append(track);
@@ -153,7 +156,7 @@
     } else avatar.textContent = nickname ? Array.from(nickname)[0]?.toUpperCase() : "✦";
     const label = document.createElement("span");
     label.className = "tile-sponsor-name";
-    label.textContent = nickname ? `Iluminado por ${nickname}` : "Iluminado";
+    label.textContent = nickname || "Iluminado";
     badge.replaceChildren(avatar, label);
   }
 
@@ -280,7 +283,8 @@
         pageGifts.set(gift.gift_id, button);
       }
       const giftName = displayGiftName(gift);
-      button.title = giftName;
+      button.title = gift.lit && gift.illuminated_by?.nickname
+        ? `Iluminado por ${gift.illuminated_by.nickname}` : giftName;
       const currentArt = button.querySelector(".art");
       if (!currentArt || currentArt.dataset.src !== imageUrl(gift)) {
         const art = artNode(gift);

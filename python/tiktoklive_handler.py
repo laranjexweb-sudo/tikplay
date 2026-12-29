@@ -466,10 +466,6 @@ class TikTokLiveHandler:
         if not room_id or (self._room_id and room_id != str(self._room_id)):
             self._record_gift_gallery_diagnostic("room_mismatch", room_id=room_id, gift_count=len(progress))
             return
-        now = time.monotonic()
-        for key, item in list(self._gift_gallery_sponsors.items()):
-            if now - item["at"] > 120:
-                self._gift_gallery_sponsors.pop(key, None)
         gifts = []
         for raw_gift_id, title_data in progress.items():
             try:
@@ -481,7 +477,11 @@ class TikTokLiveHandler:
             author = None
             if sponsor_id != "0":
                 sponsor = self._gift_gallery_sponsors.get((room_id, gift_id, sponsor_id))
-                if sponsor and now - sponsor["at"] <= 120:
+                # Keep the bounded per-session sponsor cache for the life of
+                # the room. TikTok can repeat a sponsor in later panel updates
+                # long after the original gift event, and the card still needs
+                # that participant's name and avatar.
+                if sponsor:
                     author = {
                         "user_id": sponsor_id,
                         "nickname": sponsor["nickname"],
