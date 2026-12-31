@@ -17,7 +17,7 @@ Não foi feita consulta de REST adicional nem se inventou endpoint de sincroniza
 | Presente muda para iluminado | `gift_gallery_illuminated` | `game` / resumo de estado | `trace_id` + ID de evento efêmero | ID do presente e participante apenas no canal privado do overlay autorizado | uma vez por transição confirmada |
 | Estado não pode ser obtido | status da rota/painel | `diagnostic` / `warning` apenas em erro de integração | `trace_id` | tipo de erro e idade da última observação | sem log por presente; resumo limitado a 1 por minuto por tenant |
 
-Não registrar payload bruto, cookie, token, avatar, nome de usuário ou comentário em logs. A autoria só é enviada à sobreposição pública do próprio tenant após correspondência exata do ID de patrocinador. Estado e configurações são isolados por tenant. O estado persistido contém a lista atual da galeria e seus estados, incluindo o nome e a foto correspondentes ao patrocinador do presente, sem histórico de conteúdo da live. O ID interno de patrocinador é usado para confirmar correspondência em atualizações seguintes e é removido dos snapshots públicos.
+Não registrar payload bruto, cookie, token, avatar, nome de usuário ou comentário em logs. A autoria só é enviada à sobreposição pública do próprio tenant após correspondência exata do ID de patrocinador. Estado e configurações são isolados por tenant. O estado persistido contém a lista atual da galeria e seus estados, incluindo nome e foto correspondentes ao patrocinador. Também mantém até 500 associações de identidade por `gift_id` e `sponsor_id`, vinculadas à sala e ao identificador de ciclo da galeria. Essa associação não guarda mensagens nem histórico de conteúdo da live. O histórico interno não é enviado a snapshots públicos.
 
 ## Ciclo e repetição
 
@@ -33,7 +33,7 @@ Na Galeria Órbita, nomes maiores que o espaço disponível rolam horizontalment
 
 O tema visual é uma preferência por streamer, salva em `gift_gallery_state.settings_json` e difundida pelo evento `gift_gallery_settings`. `orbita` continua como padrão. `geek_hud` e `geek_arcade` são apresentações adicionais do mesmo estado e link público. A arte real dos presentes permanece sem pixelização, pois o catálogo mistura renderizações com resoluções e detalhes diferentes. O Arcade usa bordas e adornos pixelados. A seleção é validada por allowlist no backend.
 
-Ao iniciar uma sala diferente, ou quando o daemon confirma uma nova live na mesma sala, o estado visual anterior é zerado e a sobreposição recebe um snapshot vazio até a primeira atualização oficial da galeria. Reconexão transitória para a mesma sala preserva o estado.
+O ciclo é identificado pelo par `period:end_time_in_ms` emitido em `GalleryData`. A documentação TikTokLive enumera esses campos, mas não define formalmente a semântica deles; por isso o TikPlay os usa como assinatura de ciclo e não presume um horário de virada. Ao iniciar uma sala diferente, o estado visual e as associações anteriores são descartados. Quando o daemon confirma uma nova live na mesma sala, o progresso visual é zerado e as associações ficam disponíveis apenas se a primeira atualização trouxer a mesma assinatura de ciclo. Assim, a virada semanal indicada por um ciclo novo não herda nomes da semana anterior. Reconexão para a mesma sala e mesmo ciclo preserva nomes quando o evento não inclui o perfil do patrocinador.
 
 ### Mapa de observabilidade para troca de conta/live
 

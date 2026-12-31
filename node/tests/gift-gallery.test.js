@@ -88,7 +88,21 @@ assert.equal(sponsorChanged.state.gifts[0].illuminated_by, null, "a different sp
 const cycleAttribution = { id: 5, currentRoomId: "room-a", sessionStarted: true };
 update(cycleAttribution, [{ gift_id: "10", sponsor_id: "55", author: { user_id: "55", nickname: "Carla" } }]);
 const nextCycleAttribution = update(cycleAttribution, [{ gift_id: "10", sponsor_id: "55" }], { period: 13, end_time_in_ms: 10000 });
-assert.equal(nextCycleAttribution.state.gifts[0].illuminated_by, null, "a new gallery cycle does not inherit the prior cycle's participant");
+assert.equal(nextCycleAttribution.state.gifts[0].illuminated_by, null,
+  "a weekly cycle change does not carry the prior cycle's sponsor attribution");
+const restartedLive = { id: 6, currentRoomId: "room-a", sessionStarted: true };
+update(restartedLive, [{ gift_id: "20", sponsor_id: "77",
+  author: { user_id: "77", nickname: "Bruno", avatar: "https://cdn.test/b.webp" } }], { period: 20, end_time_in_ms: 20000 });
+const liveReset = service.onLiveSessionStart(restartedLive, "room-a", true);
+assert.equal(liveReset.state.gifts.length, 0, "new live still resets the gallery progress");
+assert.equal(liveReset.state.sponsor_history.length, 1, "same-room donor identity is retained separately from progress");
+const afterRestartUpdate = update(restartedLive, [{ gift_id: "20", sponsor_id: "77" }], { period: 20, end_time_in_ms: 20000 });
+assert.equal(afterRestartUpdate.state.gifts[0].illuminated_by.nickname, "Bruno",
+  "the stored donor name is restored after a live restart within the same gallery cycle");
+assert.equal(afterRestartUpdate.state.gifts[0].illuminated_by.avatar, "https://cdn.test/b.webp");
+const weeklyReset = update(restartedLive, [{ gift_id: "20", sponsor_id: "77" }], { period: 21, end_time_in_ms: 21000 });
+assert.equal(weeklyReset.state.gifts[0].illuminated_by, null,
+  "a changed gallery period prevents donor names from leaking into the next weekly cycle");
 assert.equal(update(first, [{ gift_id: "10", sponsor_id: "1" }], { room_id: "wrong-room" }).accepted, false);
 const cycle = update(first, [
   { gift_id: "10", sponsor_id: "1" }, { gift_id: "20", sponsor_id: "0" },
@@ -105,6 +119,7 @@ const clean = publicOverlayPayload("gift-gallery", { type: "gift_gallery_state",
 } });
 assert.equal(clean.state.gifts.length, 2);
 assert.equal(clean.state.gifts[0].sponsor_id, undefined);
+assert.equal(Object.hasOwn(clean.state, "sponsor_history"), false, "internal donor history is not exposed to public overlays");
 assert.deepEqual(clean.state.gifts[0].illuminated_by, { nickname: "Ana", avatar: "https://cdn.test/a.webp" });
 assert.equal(clean.state.gifts[1].image, "", "only local gift images are exposed");
 const publicSettings = publicOverlayPayload("gift-gallery", { type: "gift_gallery_settings", settings: {
